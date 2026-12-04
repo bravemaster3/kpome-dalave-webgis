@@ -138,7 +138,7 @@
 
     <section id="t-layers" class="tab on">
       <div id="groups"></div>
-      <p class="muted" style="margin-top:12px">La case d'un groupe allume ou éteint toutes ses couches. Le bouton <b>⤢</b> zoome sur la couche ou le groupe, et le bouton <b>i</b> indique la source et la méthode. Le fond de carte se choisit avec l'icône des couches, en haut à droite de la carte. Les outils à gauche de la carte permettent de mesurer une distance ou une surface et d'afficher votre position (GPS du téléphone). Touchez la carte pour connaître l'altitude et la pente (dans un rayon d'environ 5 km autour du site).</p>
+      <p class="muted" style="margin-top:12px">La case d'un groupe allume ou éteint toutes ses couches. Le bouton <b>⤢</b> zoome sur la couche ou le groupe, et le bouton <b>i</b> indique la source et la méthode. Le fond de carte se choisit avec l'icône des couches, en haut à droite de la carte. Les outils à gauche de la carte permettent de mesurer une distance ou une surface et d'afficher votre position (GPS du téléphone). Touchez la carte pour connaître l'altitude et la pente (dans un rayon d'environ 5 km autour du site), ainsi que les zones affichées à cet endroit : bassin versant, sol, limite administrative… Les couches sont dessinées dans l'ordre de la liste : celles du haut passent au-dessus.</p>
     </section>
 
     <section id="t-site" class="tab">
@@ -244,8 +244,8 @@
 
 const fr=(v,d=1)=>(+v).toLocaleString('fr-FR',{minimumFractionDigits:d,maximumFractionDigits:d});
 // ---------- map & panes ----------
-const map=L.map('map',{zoomControl:true,preferCanvas:true}).setView([6.365,1.311],13);
-[['terrain',250],['hill',260],['slope',270],['soil',300],['zones',340],['hydro',390],['ctx',380],['lab',620]].forEach(([n,z])=>{const p=map.createPane(n);p.style.zIndex=z;if(n==='hill')p.classList.add('hill-pane');});
+const map=L.map('map',{zoomControl:true,preferCanvas:false}).setView([6.365,1.311],13);
+[['terrain',250],['hill',260],['slope',270],['soil',300],['zones',340],['hydro',390],['ctx',380],['lab',640]].forEach(([n,z])=>{const p=map.createPane(n);p.style.zIndex=z;if(n==='hill')p.classList.add('hill-pane');});
 map.getPane('lab').style.pointerEvents='none';
 L.control.scale({imperial:false}).addTo(map);
 
@@ -358,40 +358,46 @@ const OSM='© contributeurs OpenStreetMap (ODbL), extrait Overpass API, déc. 20
 const COP='Copernicus DEM GLO-30 (ESA / Airbus, 2021), modèle numérique de surface à 30 m.';
 const GROUPS=[
  {t:'Site',open:true,items:[
-  ['Limite du site',V.site,{on:true,sw:sw('#0b3d2c',1),src:'Plan de délimitation du site de Kpomé-Dalavé (KML fourni : export_utm_vers_wgs84.kml), 1 177 ha.'}],
-  ['Bornes B1–B19',V.bpts,{on:true,sw:sw('#fff;border:2px solid #7a1f1f;border-radius:50%;width:12px'),src:'Bornes du plan de délimitation. Longitude et latitude calculées dans QGIS (UTM 31N → WGS 84, outil « Ajouter les champs X/Y »).'}]]},
- {t:'Relief (MNT 30 m)',open:true,items:[
-  ['Ombrage (relief exagéré ×5)',hill,{on:true,op:.6,sw:sw('linear-gradient(90deg,#555,#eee)'),src:COP+' Ombrage multidirectionnel calculé dans QGIS (GDAL hillshade), avec une exagération verticale ×5 pour mieux lire ce relief très doux.'}],
-  ['Teinte altimétrique',elev,{on:true,op:.55,sw:sw('linear-gradient(90deg,#2c7bb6,#abdda4,#fee08b,#8c5132)'),leg:'<div class="ramp"></div><div class="ramp-l"><span>0</span><span>15</span><span>40</span><span>85</span><span>125 m</span></div>',src:COP+' Rampe de couleurs (QGIS, « Relief coloré »).'}],
-  ['Classes de pente',slope,{op:.75,sw:sw('linear-gradient(90deg,#1a9850,#a6d96a,#fee08b,#f46d43,#a50026)'),leg:legend([['#1a9850','0–2 % plat'],['#a6d96a','2–5 % faible'],['#fee08b','5–10 % modérée'],['#f46d43','10–15 % forte'],['#a50026','> 15 % très forte']]),src:COP+' Pente en % (QGIS), reclassée en 5 classes.'}],
-  ['Courbes de niveau (2 m, maîtresses 10 m)',V.contours,{on:true,sw:sw('#6b4f2a',1),src:COP+' Courbes de niveau calculées par GDAL (QGIS) tous les 2 m. Les courbes maîtresses (tous les 10 m) sont épaissies.'}],
-  ['Cotes des courbes maîtresses',V.clabels,{on:true,minZoom:14,sw:'<span class="sw" style="border:0;font:600 10px/12px Arial;color:#4b3a1e">20</span>',src:'Étiquettes placées le long des courbes maîtresses, une tous les 1,8 km environ. Elles s\'affichent à partir du zoom 14.'}]]},
+  ['Bornes B1–B19',V.bpts,{on:true,sw:sw('#fff;border:2px solid #7a1f1f;border-radius:50%;width:12px'),src:'Bornes du plan de délimitation. Longitude et latitude calculées dans QGIS (UTM 31N → WGS 84, outil « Ajouter les champs X/Y »).'}],
+  ['Limite du site',V.site,{on:true,sw:sw('#0b3d2c',1),src:'Plan de délimitation du site de Kpomé-Dalavé (KML fourni : export_utm_vers_wgs84.kml), 1 177 ha.'}]]},
  {t:'Hydrologie',open:true,items:[
-  ['Réseau d\'écoulement dérivé du MNT',V.streams,{on:true,sw:sw('#08519c',1),leg:legend([['#3182bd','Ordre 1–3 (petits talwegs)',1],['#08519c','Ordre 4–7 (axes principaux)',1]]),src:COP+' GRASS r.watershed (accumulation de l\'écoulement) puis r.stream.extract (seuil 300 cellules, soit 0,27 km²). Ordre de Strahler et bassin amont calculés par script. Le tracé reste théorique et doit être vérifié sur le terrain.'}],
   ['Exutoires A, B, C',V.outlet,{on:true,sw:sw('#6a3d9a;border-radius:50%;width:12px'),src:'Un script a suivi, cellule par cellule, la direction d\'écoulement de GRASS r.watershed depuis chaque cellule du site. <b>A</b> : point où le talweg principal franchit la limite (68 % du site). <b>B</b> : premier point en aval où ce talweg rejoint le cours d\'eau du nord-est (88,5 % du site). <b>C</b> : réunion des écoulements de la pointe sud-ouest (11,5 % du site). Ces deux réseaux ne se rejoignent que dans le lac Togo, environ 19 km en aval.'}],
-  ['Bassin A : exutoire en limite du site',V.bvA,{on:true,sw:sw('#6a3d9a',1),src:'GRASS r.water.outlet à l\'exutoire A, sur la limite du site, là où le talweg principal en sort. '+fr(BF.A.area_km2,1)+' km², dont 28 % dans le site. L\'ancien « point bas » (5,0 m) était une cellule du MNT située à environ 150 m à l\'intérieur. Comme le MNT est un modèle de surface, le point le plus bas n\'est pas toujours là où le cours d\'eau franchit la limite.'}],
-  ['Bassin B : exutoire aval (3,9 km)',V.bvB,{on:true,sw:sw('#08306b',1),src:'GRASS r.water.outlet à l\'exutoire B, à la confluence avec le cours d\'eau du nord-est. '+fr(BF.B.area_km2,0)+' km², car il comprend tout le bassin amont de ce cours d\'eau. Il draine 88,5 % du site.'}],
-  ['Bassin C : exutoire sud-ouest',V.bvC,{on:true,sw:sw('#1b9e77',1),src:'GRASS r.water.outlet à l\'exutoire C. '+fr(BF.C.area_km2,2)+' km², dont 136 ha du site (pointe autour de B10). Ces eaux partent vers le sud par une autre vallée.'}],
-  ['Bassin d\'ensemble (B + C, 100 % du site)',V.bvE,{sw:sw('#111',1),src:'Réunion des bassins B et C, faite dans le script. C\'est le plus petit ensemble de bassins qui contient tout le site. Un exutoire unique n\'existe qu\'au lac Togo, avec un bassin de plus de 3 500 km² (Zio et Haho), inutile pour l\'assainissement du site.'}],
+  ['Réseau d\'écoulement dérivé du MNT',V.streams,{on:true,sw:sw('#08519c',1),leg:legend([['#3182bd','Ordre 1–3 (petits talwegs)',1],['#08519c','Ordre 4–7 (axes principaux)',1]]),src:COP+' GRASS r.watershed (accumulation de l\'écoulement) puis r.stream.extract (seuil 300 cellules, soit 0,27 km²). Ordre de Strahler et bassin amont calculés par script. Le tracé reste théorique et doit être vérifié sur le terrain.'}],
   ['Cours d\'eau cartographiés (OSM)',V.rivers,{sw:sw('#1f78b4',1),src:OSM+' Cours d\'eau incomplets : la Rivière Akpatoé n\'y figure pas.'}],
-  ['Plans d\'eau et zones humides (OSM)',V.water,{on:true,sw:sw('#6baed6'),src:OSM}]]},
+  ['Plans d\'eau et zones humides (OSM)',V.water,{on:true,sw:sw('#6baed6'),src:OSM}],
+  ['Bassin A : exutoire en limite du site',V.bvA,{on:true,sw:sw('#6a3d9a',1),src:'GRASS r.water.outlet à l\'exutoire A, sur la limite du site, là où le talweg principal en sort. '+fr(BF.A.area_km2,1)+' km², dont 28 % dans le site. L\'ancien « point bas » (5,0 m) était une cellule du MNT située à environ 150 m à l\'intérieur. Comme le MNT est un modèle de surface, le point le plus bas n\'est pas toujours là où le cours d\'eau franchit la limite.'}],
+  ['Bassin C : exutoire sud-ouest',V.bvC,{on:true,sw:sw('#1b9e77',1),src:'GRASS r.water.outlet à l\'exutoire C. '+fr(BF.C.area_km2,2)+' km², dont 136 ha du site (pointe autour de B10). Ces eaux partent vers le sud par une autre vallée.'}],
+  ['Bassin B : exutoire aval (3,9 km)',V.bvB,{on:true,sw:sw('#08306b',1),src:'GRASS r.water.outlet à l\'exutoire B, à la confluence avec le cours d\'eau du nord-est. '+fr(BF.B.area_km2,0)+' km², car il comprend tout le bassin amont de ce cours d\'eau. Il draine 88,5 % du site.'}],
+  ['Bassin d\'ensemble (B + C, 100 % du site)',V.bvE,{sw:sw('#111',1),src:'Réunion des bassins B et C, faite dans le script. C\'est le plus petit ensemble de bassins qui contient tout le site. Un exutoire unique n\'existe qu\'au lac Togo, avec un bassin de plus de 3 500 km² (Zio et Haho), inutile pour l\'assainissement du site.'}]]},
+ {t:'Accès et réseaux',open:false,items:[
+  ['Équipements proches',V.amen,{sw:sw('#cab2d6'),src:OSM}],
+  ['Voie ferrée',V.rail,{on:true,sw:sw('#222',1),src:OSM}],
+  ['Routes principales',V.roads,{on:true,sw:lineSw('secondary'),leg:roadLegend(GEO.roads_main.features,['trunk','primary','secondary','tertiary']),src:OSM+' Voies OSM de classe nationale (trunk), principale, secondaire et tertiaire, avec leurs bretelles, dans la région (6,10–6,55° N, 1,05–1,50° E). Le nombre de tronçons est indiqué à droite.'}],
+  ['Voies locales et pistes',V.roadsLocal,{on:true,sw:lineSw('residential'),leg:roadLegend(GEO.roads_local.features,['unclassified','residential','service','track','path','footway']),src:OSM+' Toutes les voies OSM (highway=*) dans un rectangle autour du site, sauf les classes principales (nationale à tertiaire), qui sont dans « Routes principales ». Le nombre de tronçons est indiqué à droite.'}]]},
+ {t:'Agglomérations et limites',open:true,items:[
+  ['Localités',V.places,{on:true,sw:sw('#333;border-radius:50%;width:10px;height:10px'),src:OSM+' Nœuds place=city/town/village/suburb.'}],
+  ['Commune de Lomé (historique)',V.lome,{on:true,sw:sw('#b2182b',1),src:OSM+' Relation 6607308 (admin_level 8) : la ville historique et ses 5 arrondissements, soit 92 km².'}],
+  ['Grand Lomé (approx.)',V.grandLome,{on:true,sw:sw('#d95f02',1),src:'geoBoundaries 2017 (ADM2, source OSM), CC BY-SA : préfecture du Golfe et commune de Lomé réunies dans QGIS. Équivaut à peu près au District Autonome du Grand Lomé (préfectures du Golfe et d\'Agoè-Nyivé).'}],
+  ['Préfecture du Zio (Tsévié)',V.zio,{sw:sw('#555',1),src:'geoBoundaries 2017 (ADM2). Le site se trouve dans cette préfecture.'}],
+  ['Occupation urbaine (OSM)',V.urban,{on:true,sw:sw('#f4a261'),leg:legend([['#f4a261','Résidentiel'],['#8e7cc3','Industriel'],['#e76f8a','Commercial']]),src:OSM+' Polygones landuse=residential/industrial/commercial/retail.'}]]},
  {t:'Sols et géologie',open:false,items:[
   ['Types de sols (WRB)',V.wrb,{op:.6,sw:sw('#6d597a'),leg:legend(Object.entries(WRBC).filter(([k])=>GEO.sols_wrb.features.some(f=>f.properties.classe_wrb===k)).map(([k,c])=>[c,k])),src:'SoilGrids 2.0, ISRIC (Poggio et al., 2021), CC BY 4.0. Classe WRB la plus probable, 250 m, service WCS. Prédiction par modèle, à confirmer par sondages.'}],
   ['Texture du sol (15–30 cm)',V.tex,{op:.6,sw:sw('#d4a373'),leg:legend(Object.entries(TXC).filter(([k])=>GEO.texture_sol.features.some(f=>f.properties.texture===k)).map(([k,c])=>[c,k])),src:'SoilGrids 2.0 (ISRIC) : argile et sable à 15–30 cm. Classe de texture USDA calculée par script.'}],
   ['Milieux hydrogéologiques',V.hg,{op:.55,sw:sw('#e9c46a'),leg:legend(Object.entries(HGC).map(([k,c])=>[c,k])),src:'British Geological Survey, Africa Groundwater Atlas (MacDonald et al., 2012), service ArcGIS « Hydrogeological Environment », 1:5 000 000.'}],
   ['Géologie (âge des formations)',V.geol,{op:.55,sw:sw('#fff3b0'),leg:legend(Object.entries(GEOC).map(([k,c])=>[c,k])),src:'Carte géologique de l\'Afrique au 1:10 000 000 (Thiéblemont éd., CGMW-BRGM 2016), via l\'API Macrostrat (CC BY 4.0). Échelle très petite.'}]]},
- {t:'Agglomérations et limites',open:true,items:[
-  ['Localités',V.places,{on:true,sw:sw('#333;border-radius:50%;width:10px;height:10px'),src:OSM+' Nœuds place=city/town/village/suburb.'}],
-  ['Grand Lomé (approx.)',V.grandLome,{on:true,sw:sw('#d95f02',1),src:'geoBoundaries 2017 (ADM2, source OSM), CC BY-SA : préfecture du Golfe et commune de Lomé réunies dans QGIS. Équivaut à peu près au District Autonome du Grand Lomé (préfectures du Golfe et d\'Agoè-Nyivé).'}],
-  ['Commune de Lomé (historique)',V.lome,{on:true,sw:sw('#b2182b',1),src:OSM+' Relation 6607308 (admin_level 8) : la ville historique et ses 5 arrondissements, soit 92 km².'}],
-  ['Préfecture du Zio (Tsévié)',V.zio,{sw:sw('#555',1),src:'geoBoundaries 2017 (ADM2). Le site se trouve dans cette préfecture.'}],
-  ['Occupation urbaine (OSM)',V.urban,{on:true,sw:sw('#f4a261'),leg:legend([['#f4a261','Résidentiel'],['#8e7cc3','Industriel'],['#e76f8a','Commercial']]),src:OSM+' Polygones landuse=residential/industrial/commercial/retail.'}]]},
- {t:'Accès et réseaux',open:false,items:[
-  ['Routes principales',V.roads,{on:true,sw:lineSw('secondary'),leg:roadLegend(GEO.roads_main.features,['trunk','primary','secondary','tertiary']),src:OSM+' Voies OSM de classe nationale (trunk), principale, secondaire et tertiaire, avec leurs bretelles, dans la région (6,10–6,55° N, 1,05–1,50° E). Le nombre de tronçons est indiqué à droite.'}],
-  ['Voies locales et pistes',V.roadsLocal,{on:true,sw:lineSw('residential'),leg:roadLegend(GEO.roads_local.features,['unclassified','residential','service','track','path','footway']),src:OSM+' Toutes les voies OSM (highway=*) dans un rectangle autour du site, sauf les classes principales (nationale à tertiaire), qui sont dans « Routes principales ». Le nombre de tronçons est indiqué à droite.'}],
-  ['Voie ferrée',V.rail,{on:true,sw:sw('#222',1),src:OSM}],
-  ['Équipements proches',V.amen,{sw:sw('#cab2d6'),src:OSM}]]}
+ {t:'Relief (MNT 30 m)',open:true,items:[
+  ['Cotes des courbes maîtresses',V.clabels,{on:true,minZoom:14,sw:'<span class="sw" style="border:0;font:600 10px/12px Arial;color:#4b3a1e">20</span>',src:'Étiquettes placées le long des courbes maîtresses, une tous les 1,8 km environ. Elles s\'affichent à partir du zoom 14.'}],
+  ['Courbes de niveau (2 m, maîtresses 10 m)',V.contours,{on:true,sw:sw('#6b4f2a',1),src:COP+' Courbes de niveau calculées par GDAL (QGIS) tous les 2 m. Les courbes maîtresses (tous les 10 m) sont épaissies.'}],
+  ['Ombrage (relief exagéré ×5)',hill,{on:true,op:.6,sw:sw('linear-gradient(90deg,#555,#eee)'),src:COP+' Ombrage multidirectionnel calculé dans QGIS (GDAL hillshade), avec une exagération verticale ×5 pour mieux lire ce relief très doux.'}],
+  ['Classes de pente',slope,{op:.75,sw:sw('linear-gradient(90deg,#1a9850,#a6d96a,#fee08b,#f46d43,#a50026)'),leg:legend([['#1a9850','0–2 % plat'],['#a6d96a','2–5 % faible'],['#fee08b','5–10 % modérée'],['#f46d43','10–15 % forte'],['#a50026','> 15 % très forte']]),src:COP+' Pente en % (QGIS), reclassée en 5 classes.'}],
+  ['Teinte altimétrique',elev,{on:true,op:.55,sw:sw('linear-gradient(90deg,#2c7bb6,#abdda4,#fee08b,#8c5132)'),leg:'<div class="ramp"></div><div class="ramp-l"><span>0</span><span>15</span><span>40</span><span>85</span><span>125 m</span></div>',src:COP+' Rampe de couleurs (QGIS, « Relief coloré »).'}]]},
 ];
+// ---------- drawing order = order of the list (top of the list = drawn on top) ----------
+// area layers are not clickable themselves: a click on the map lists every visible area under the point (see "identify" below)
+const AREA=[V.site,V.bvA,V.bvB,V.bvC,V.bvE,V.grandLome,V.lome,V.zio,V.urban,V.water,V.wrb,V.tex,V.hg,V.geol];
+function setPane(l,pn,noHit){l.options.pane=pn;if(noHit)l.options.interactive=false;if(l.eachLayer)l.eachLayer(c=>setPane(c,pn,noHit));}
+(()=>{let z=395;GROUPS.forEach(g=>g.items.forEach(([n,l])=>{if(l===V.clabels)return;const pn='z'+z;const pe=map.createPane(pn);pe.style.zIndex=z;
+  if(l===hill)pe.classList.add('hill-pane');setPane(l,pn,AREA.includes(l));z-=4;}));})();
 const G=document.getElementById('groups');const minZoomLayers=[];
 const ZICON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>';
 // bounds of any layer type (GeoJSON, layer group, image overlay, markers)
@@ -500,8 +506,16 @@ const st=document.getElementById('status');
 map.on('mousemove',e=>{const z=sample(GRIDS.dem,e.latlng),s=sample(GRIDS.slope,e.latlng);
   st.textContent=`${fr(e.latlng.lat,5)}° N  ${fr(e.latlng.lng,5)}° E`+(z!=null?`  ·  altitude ${fr(z)} m`:'')+(s!=null?`  ·  pente ${fr(s)} %`:'');});
 let drawing=false;
-map.on('click',e=>{if(drawing)return;const z=sample(GRIDS.dem,e.latlng),s=sample(GRIDS.slope,e.latlng);if(z==null)return;
-  L.popup().setLatLng(e.latlng).setContent(popup('Relief en ce point',[['Altitude (MNT)',fr(z)+' m  (± quelques m)'],['Pente',s!=null?fr(s)+' %':'–'],['Lat / Lon',e.latlng.lat.toFixed(6)+', '+e.latlng.lng.toFixed(6)]])).openOn(map);});
+// identify: relief at the point + every visible area layer containing it, in list order
+const ringIn=(r,ll)=>{let c=false;for(let i=0,j=r.length-1;i<r.length;j=i++){const [xi,yi]=r[i],[xj,yj]=r[j];if(((yi>ll.lat)!==(yj>ll.lat))&&(ll.lng<(xj-xi)*(ll.lat-yi)/(yj-yi)+xi))c=!c;}return c;};
+const geomIn=(g,ll)=>{const P=g.type==='Polygon'?[g.coordinates]:g.type==='MultiPolygon'?g.coordinates:[];return P.some(poly=>poly.reduce((c,r)=>ringIn(r,ll)?!c:c,false));};
+const leaves=(l,out=[])=>{if(l.feature&&l.getPopup)out.push(l);else if(l.eachLayer)l.eachLayer(c=>leaves(c,out));return out;};
+map.on('click',e=>{if(drawing||measuring)return;const ll=e.latlng;const z=sample(GRIDS.dem,ll),s=sample(GRIDS.slope,ll);const parts=[];
+  if(z!=null)parts.push(popup('Relief en ce point',[['Altitude (MNT)',fr(z)+' m  (± quelques m)'],['Pente',s!=null?fr(s)+' %':'–'],['Lat / Lon',ll.lat.toFixed(6)+', '+ll.lng.toFixed(6)]]));
+  GROUPS.forEach(g=>g.items.forEach(([n,l])=>{if(!AREA.includes(l)||!map.hasLayer(l))return;
+    const seen=new Set();leaves(l).forEach(f=>{const c=f.getPopup()&&f.getPopup().getContent();if(c&&!seen.has(c)&&geomIn(f.feature.geometry,ll)){seen.add(c);parts.push(typeof c==='function'?c(f):c);}});}));
+  if(!parts.length)return;
+  L.popup({maxHeight:Math.min(360,window.innerHeight*.5),maxWidth:320}).setLatLng(ll).setContent(parts.join('<hr style="border:0;border-top:1px solid #ddd;margin:8px 0">')).openOn(map);});
 
 // ---------- sketch zones ----------
 const CATS={'Habitat':'#e9a23b','Centralité / mixte':'#d1495b','Équipement public':'#8e44ad','Espace vert / parc':'#43aa8b','Agriculture urbaine':'#90be6d','Eau / rétention':'#277da1','Conservation / zone tampon':'#2d6a4f','Infrastructures / réseaux':'#6c757d','Activités / industrie':'#7b5e57','Autre':'#adb5bd'};
