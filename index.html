@@ -99,6 +99,19 @@
   .leaflet-control-layers-toggle{width:30px!important;height:30px!important;background-size:20px 20px}
   .leaflet-control-layers{border-radius:4px}
   #menuBtn{display:none}
+  /* figure / print mode (index.html?embed&print…): larger text for reports */
+  .emb-leg{background:rgba(255,255,255,.94);padding:8px 10px;border-radius:6px;border:1px solid #ccc;font-size:12px;max-width:300px}
+  .emb-leg .t{font-weight:700;font-size:14px;margin-bottom:4px}
+  .print .emb-leg{font-size:17px;max-width:420px;padding:10px 14px;line-height:1.35}
+  .print .emb-leg .t{font-size:20px}
+  .print .emb-leg .sw{width:30px;height:15px}.print .emb-leg .sw.line{height:0;border-top-width:4px}
+  .print .emb-leg .legend{font-size:16px;margin-left:36px}.print .emb-leg .legend svg{width:34px;height:12px}
+  .print .emb-leg .lyr{gap:8px}
+  .print .lbl{font-size:16px;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 4px #fff,0 0 4px #fff}
+  .print .lbl.town{font-size:19px}.print .lbl.city{font-size:21px}.print .lbl.bpt{font-size:15px}.print .lbl.zone{font-size:18px}
+  .print .clab span{font-size:15px}
+  .print .leaflet-control-scale-line{font-size:15px;padding:2px 8px;border-width:3px}
+  .print .leaflet-control-attribution{font-size:12px}
   /* tablets & phones: map full screen, panel as a slide-in drawer */
   @media (max-width:900px){
     #app{grid-template-columns:1fr;height:100vh;height:100dvh}
@@ -438,7 +451,10 @@ baseCtl.getContainer().title='Fond de carte';
 const Q=new URLSearchParams(location.search);
 if(Q.has('embed')){
   document.getElementById('app').style.gridTemplateColumns='1fr';document.querySelector('aside').style.display='none';document.getElementById('status').style.display='none';
-  document.body.classList.add('embed');
+  document.body.classList.add('embed');if(Q.has('print'))document.body.classList.add('print');
+  if(Q.has('pl')){const keep=Q.get('pl').split(',');V.places.eachLayer(m=>{if(!keep.includes(m.feature.properties.place))V.places.removeLayer(m);});}
+  if(Q.has('smin')){const m=+Q.get('smin');V.streams.eachLayer(l=>{if(l.feature.properties.strahler<m)V.streams.removeLayer(l);});}
+  if(Q.has('nolab'))V.bpts.eachLayer(m=>m.unbindTooltip());
   const KEY={site:V.site,bpts:V.bpts,hill,elev,slope,contours:V.contours,clabels:V.clabels,streams:V.streams,bvA:V.bvA,bvB:V.bvB,bvC:V.bvC,bvE:V.bvE,outlet:V.outlet,rivers:V.rivers,water:V.water,wrb:V.wrb,tex:V.tex,hg:V.hg,geol:V.geol,places:V.places,grandLome:V.grandLome,lome:V.lome,zio:V.zio,urban:V.urban,roads:V.roads,roadsLocal:V.roadsLocal,rail:V.rail,amen:V.amen};
   const on=(Q.get('on')||'').split(',');
   GROUPS.forEach(g=>(g.items||[]).forEach(([n,l,o])=>{map.removeLayer(l);o.embedOn=false;}));
@@ -446,8 +462,8 @@ if(Q.has('embed')){
   const leg=[];
   GROUPS.forEach(g=>(g.items||[]).forEach(([n,l,o])=>{const k=Object.keys(KEY).find(k=>KEY[k]===l);if(on.includes(k)){l.addTo(map);if(o.op!=null&&l.setOpacity)l.setOpacity(o.op);if(k!=='clabels'&&k!=='hill')leg.push(`<div class="lyr" style="padding:2px 0">${o.sw||''}<span>${n}</span></div>${o.leg||''}`);}}));
   if(Q.has('b')){map.removeLayer(curBase);curBase=Object.values(bases)[+Q.get('b')].addTo(map);}
-  const c=L.control({position:'bottomleft'});c.onAdd=()=>{const d=L.DomUtil.create('div');d.style.cssText='background:rgba(255,255,255,.93);padding:8px 10px;border-radius:6px;border:1px solid #ccc;font-size:12px;max-width:300px';
-    d.innerHTML=(Q.get('t')?`<div style="font-weight:700;font-size:14px;margin-bottom:4px">${Q.get('t')}</div>`:'')+leg.join('');return d;};c.addTo(map);
+  const c=L.control({position:Q.get('lp')||'bottomleft'});c.onAdd=()=>{const d=L.DomUtil.create('div','emb-leg');
+    d.innerHTML=(Q.get('t')?`<div class="t">${Q.get('t')}</div>`:'')+leg.join('');return d;};c.addTo(map);
   const n=L.control({position:'topright'});n.onAdd=()=>{const d=L.DomUtil.create('div');d.style.cssText='background:#fff;border:1px solid #ccc;border-radius:6px;padding:4px 8px;font:700 14px Arial;text-align:center';d.innerHTML='▲<br>N';return d;};n.addTo(map);
   document.querySelectorAll('.leaflet-control-zoom').forEach(e=>e.style.display='none');
   setTimeout(()=>{map.invalidateSize();const h=location.hash.match(/^#(\d+)\/([\d.-]+)\/([\d.-]+)/);if(h)map.setView([+h[2],+h[3]],+h[1],{animate:false});if(Q.has('fit')){const b=Q.get('fit').split(',').map(Number);map.fitBounds([[b[0],b[1]],[b[2],b[3]]]);}},300);
