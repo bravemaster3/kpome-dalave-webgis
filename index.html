@@ -84,10 +84,11 @@
   .zb:hover{border-color:var(--accent);color:var(--accent)}
   .zb svg{width:13px;height:13px}
   /* map tools (measure, geolocation) */
-  .tool-ctl{background:#fff;border-radius:6px;box-shadow:0 1px 5px rgba(0,0,0,.35);overflow:hidden}
-  .tool-ctl button{display:flex;align-items:center;justify-content:center;width:36px;height:36px;border:0;border-bottom:1px solid #ddd;background:#fff;cursor:pointer;color:#333;padding:0}
+  .tool-ctl{background:#fff;border-radius:4px;border:2px solid rgba(0,0,0,.2);background-clip:padding-box;overflow:hidden}
+  .tool-ctl button{display:flex;align-items:center;justify-content:center;width:30px;height:30px;border:0;border-bottom:1px solid #ccc;background:#fff;cursor:pointer;color:#333;padding:0}
+  .tool-ctl button:hover{background:#f4f4f4}
   .tool-ctl button:last-child{border-bottom:0}
-  .tool-ctl button svg{width:19px;height:19px}
+  .tool-ctl button svg{width:17px;height:17px}
   .tool-ctl button.on{background:var(--accent);color:#fff}
   #measBox{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:900;background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:0 2px 10px rgba(0,0,0,.2);padding:8px 10px;font-size:13px;display:none;max-width:92%;text-align:center}
   #measBox .btns{justify-content:center;margin:6px 0 0}
@@ -95,7 +96,8 @@
   .mlab:before{display:none}
   .leaflet-control-layers-expanded{font-size:13px;max-height:70vh;overflow:auto}
   .leaflet-control-layers-base label{padding:3px 0}
-  .leaflet-control-layers-toggle{width:36px!important;height:36px!important}
+  .leaflet-control-layers-toggle{width:30px!important;height:30px!important;background-size:20px 20px}
+  .leaflet-control-layers{border-radius:4px}
   #menuBtn{display:none}
   /* tablets & phones: map full screen, panel as a slide-in drawer */
   @media (max-width:900px){
@@ -104,7 +106,7 @@
     body.menu-open aside{transform:none}
     #scrim{display:none;position:fixed;inset:0;background:rgba(0,0,0,.3);z-index:1400}
     body.menu-open #scrim{display:block}
-    #menuBtn{display:flex;align-items:center;gap:6px;position:absolute;z-index:1000;top:10px;left:56px;background:#fff;border:0;border-radius:6px;box-shadow:0 1px 5px rgba(0,0,0,.35);padding:0 12px;height:36px;font:600 14px "Segoe UI",Arial,sans-serif;color:var(--ink)}
+    #menuBtn{display:flex;align-items:center;gap:6px;position:absolute;z-index:1000;top:10px;left:54px;background:#fff;border:2px solid rgba(0,0,0,.2);background-clip:padding-box;border-radius:4px;padding:0 10px;height:34px;font:600 14px "Segoe UI",Arial,sans-serif;color:var(--ink)}
     #status{font-size:11px;bottom:24px;max-width:94%;white-space:normal;text-align:center}
     #measBox{top:auto;bottom:24px;width:94%;z-index:1001}
     .lyr{padding:7px 0}
@@ -114,8 +116,6 @@
     nav button{padding:13px 4px;font-size:14px}
     details.grp>summary{padding:11px 10px}
     .btn{padding:9px 12px}
-    .leaflet-touch .leaflet-bar a{width:36px;height:36px;line-height:36px}
-    .leaflet-draw-toolbar a{width:36px!important;height:36px!important}
   }
   #closeMenu{display:none;margin-left:auto;border:0;background:none;font-size:22px;line-height:1;cursor:pointer;color:var(--muted);padding:0 4px}
   @media (max-width:900px){#closeMenu{display:block}header{display:flex;align-items:flex-start;gap:8px}}
@@ -270,15 +270,19 @@ const slope=L.imageOverlay('img/slope.png',RB,{pane:'slope',opacity:.75});
 
 // ---------- helpers ----------
 const roadStyle=h=>{const t=(h||'').replace('_link','');
-  const s={trunk:['#c0392b',4],primary:['#d35400',3.5],secondary:['#e67e22',3],tertiary:['#f1c40f',2.4],unclassified:['#8d8d8d',1.6],residential:['#9a9a9a',1.3],track:['#a1887f',1.2],path:['#a1887f',1],footway:['#a1887f',.9]}[t]||['#9e9e9e',1.1];
-  return {color:s[0],weight:s[1],opacity:.95,dashArray:(t==='track'||t==='path'||t==='footway')?'4 3':null};};
-const ROADFR={trunk:'Route nationale (trunk)',primary:'Route principale',secondary:'Route secondaire',tertiary:'Route tertiaire',unclassified:'Route non classée',residential:'Rue résidentielle',track:'Piste',path:'Sentier',footway:'Chemin piéton'};
+  const s={trunk:['#c0392b',4],primary:['#d35400',3.5],secondary:['#e67e22',3],tertiary:['#f1c40f',2.4],unclassified:['#8d8d8d',1.6],residential:['#9a9a9a',1.3],track:['#8d6e63',1.4],path:['#6d4c41',1.3],footway:['#6d4c41',1.1]}[t]||['#9e9e9e',1.1];
+  return {color:s[0],weight:s[1],opacity:.95,dashArray:t==='track'?'6 3':(t==='path'||t==='footway')?'1.5 3':null};};
+const ROADFR={trunk:'Route nationale (trunk)',primary:'Route principale',secondary:'Route secondaire',tertiary:'Route tertiaire',unclassified:'Route non classée',residential:'Rue résidentielle',track:'Piste',path:'Sentier',footway:'Chemin piéton',service:'Voie de desserte'};
 const urbanCol={residential:'#f4a261',industrial:'#8e7cc3',commercial:'#e76f8a',retail:'#e76f8a'};
 const URBFR={residential:'Résidentiel',industrial:'Industriel',commercial:'Commercial',retail:'Commerce de détail'};
 const contourCol=e=>{const st=[[0,'#2c7bb6'],[8,'#74add1'],[15,'#5aa06a'],[25,'#a3b84a'],[40,'#c9962f'],[60,'#a8642f'],[90,'#7a4a2a']];let c=st[0][1];st.forEach(([v,cc])=>{if(e>=v)c=cc});return c;};
 const tagVal=(ot,k)=>{if(!ot)return null;const m=ot.match(new RegExp('"'+k+'"=>"([^"]*)"'));return m?m[1]:null;};
 const popup=(title,rows)=>`<div class="pp-t">${title}</div><table class="pp">${rows.filter(r=>r[1]!=null&&r[1]!=='').map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}</table>`;
 const sw=(c,line)=>`<span class="sw${line?' line':''}" style="${line?'border-top-color':'background'}:${c}"></span>`;
+// legend line drawn exactly like the map style (colour, width, dashes)
+const lineSw=h=>{const st=roadStyle(h);return `<svg width="26" height="10" style="flex:none"><line x1="1" y1="5" x2="25" y2="5" stroke="${st.color}" stroke-width="${Math.max(st.weight,1.2)}" ${st.dashArray?`stroke-dasharray="${st.dashArray}"`:''}/></svg>`;};
+const roadLegend=(feats,order)=>{const n={};feats.forEach(f=>{const h=(f.properties.highway||'').replace('_link','');n[h]=(n[h]||0)+1;});
+  return '<div class="legend">'+order.filter(h=>n[h]).map(h=>`<div class="row">${lineSw(h)}${ROADFR[h]||h} <span style="margin-left:auto">${n[h]}</span></div>`).join('')+'</div>';};
 const legend=rows=>'<div class="legend">'+rows.map(([c,t,l])=>`<div class="row">${sw(c,l)}${t}</div>`).join('')+'</div>';
 
 // ---------- vector layers ----------
@@ -383,8 +387,8 @@ const GROUPS=[
   ['Préfecture du Zio (Tsévié)',V.zio,{sw:sw('#555',1),src:'geoBoundaries 2017 (ADM2). Le site se trouve dans cette préfecture.'}],
   ['Occupation urbaine (OSM)',V.urban,{on:true,sw:sw('#f4a261'),leg:legend([['#f4a261','Résidentiel'],['#8e7cc3','Industriel'],['#e76f8a','Commercial']]),src:OSM+' Polygones landuse=residential/industrial/commercial/retail.'}]]},
  {t:'Accès et réseaux',open:false,items:[
-  ['Routes principales',V.roads,{on:true,sw:sw('#e67e22',1),leg:legend([['#c0392b','Nationale N1 (Lomé–Cinkassé)',1],['#e67e22','Secondaire (Lomé–Vogan)',1],['#f1c40f','Tertiaire',1]]),src:OSM}],
-  ['Voies locales et pistes',V.roadsLocal,{on:true,sw:sw('#9a9a9a',1),src:OSM}],
+  ['Routes principales',V.roads,{on:true,sw:lineSw('secondary'),leg:roadLegend(GEO.roads_main.features,['trunk','primary','secondary','tertiary']),src:OSM+' Voies OSM de classe nationale (trunk), principale, secondaire et tertiaire, avec leurs bretelles, dans la région (6,10–6,55° N, 1,05–1,50° E). Le nombre de tronçons est indiqué à droite.'}],
+  ['Voies locales et pistes',V.roadsLocal,{on:true,sw:lineSw('residential'),leg:roadLegend(GEO.roads_local.features,['unclassified','residential','service','track','path','footway']),src:OSM+' Toutes les voies OSM (highway=*) dans un rectangle autour du site, sauf les classes principales (nationale à tertiaire), qui sont dans « Routes principales ». Le nombre de tronçons est indiqué à droite.'}],
   ['Voie ferrée',V.rail,{on:true,sw:sw('#222',1),src:OSM}],
   ['Équipements proches',V.amen,{sw:sw('#cab2d6'),src:OSM}]]}
 ];
