@@ -2,7 +2,7 @@
 
 Visualiseur cartographique pour la caractérisation du site de Kpomé-Dalavé (1 177 ha, préfecture du Zio, Togo). Il s'adresse aux architectes, aux urbanistes et aux décideurs.
 
-**En ligne :** https://bravemaster3.github.io/kpome-dalave-webgis/
+**En ligne :** https://kpome-dalave-webgis.kndev.org/
 
 **Hors ligne :** télécharger le dépôt (bouton *Code › Download ZIP*), décompresser l'archive et ouvrir `index.html` dans un navigateur. Aucune installation n'est nécessaire. Seuls les fonds de carte demandent une connexion Internet.
 
