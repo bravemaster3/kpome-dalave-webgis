@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kpomé-Dalavé Green City — WebGIS du site</title>
+<link rel="stylesheet" href="lib/leaflet.css">
+<link rel="stylesheet" href="lib/leaflet.draw.css">
+<style>
+  :root{--ink:#1d2622;--muted:#5f6b66;--line:#dfe4e1;--bg:#f6f7f5;--panel:#fff;--accent:#1f6f4a;--accent-soft:#e5f1ea}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;font:14px/1.45 "Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;color:var(--ink);background:var(--bg)}
+  #app{display:grid;grid-template-columns:380px 1fr;height:100vh}
+  aside{background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+  header{padding:16px 18px 12px;border-bottom:1px solid var(--line)}
+  header h1{font-size:17px;margin:0 0 2px}
+  header p{margin:0;color:var(--muted);font-size:12.5px}
+  nav{display:flex;border-bottom:1px solid var(--line)}
+  nav button{flex:1;border:0;background:none;padding:10px 4px;font:inherit;font-size:13px;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent}
+  nav button.on{color:var(--accent);border-bottom-color:var(--accent);font-weight:600}
+  .tab{display:none;overflow:auto;padding:12px 16px 24px;flex:1}
+  .tab.on{display:block}
+  h2{font-size:12px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);margin:18px 0 8px;font-weight:600}
+  h2:first-child{margin-top:4px}
+  details.grp{border:1px solid var(--line);border-radius:8px;margin:0 0 8px;background:#fff}
+  details.grp>summary{list-style:none;cursor:pointer;padding:8px 10px;font-weight:600;font-size:13px;display:flex;align-items:center;gap:8px}
+  details.grp>summary::-webkit-details-marker{display:none}
+  details.grp>summary:before{content:"▸";color:var(--muted);transition:transform .15s}
+  details.grp[open]>summary:before{transform:rotate(90deg)}
+  details.grp>summary .cnt{margin-left:auto;font-weight:400;color:var(--muted);font-size:12px}
+  .gbody{padding:0 10px 8px}
+  .lyr{display:flex;align-items:center;gap:6px;padding:4px 0}
+  .lyr label{flex:1;cursor:pointer;display:flex;align-items:center;gap:8px;min-width:0}
+  .lyr input[type=range]{width:64px}
+  .ib{border:1px solid var(--line);background:#fff;border-radius:50%;width:20px;height:20px;font:600 11px/18px Georgia,serif;color:var(--muted);cursor:pointer;padding:0;flex:none}
+  .ib:hover,.ib.on{border-color:var(--accent);color:var(--accent)}
+  .src{display:none;margin:0 0 6px 26px;padding:6px 8px;background:var(--accent-soft);border-radius:6px;font-size:12px;color:#244}
+  .src.on{display:block}
+  .sw{width:22px;height:12px;border-radius:2px;flex:none;border:1px solid rgba(0,0,0,.15)}
+  .sw.line{height:0;border:0;border-top:3px solid}
+  .legend{margin:2px 0 6px 26px;font-size:12px;color:var(--muted)}
+  .legend .row{display:flex;align-items:center;gap:6px;margin:2px 0}
+  .ramp{height:10px;border-radius:2px;margin:4px 0 2px 26px;background:linear-gradient(90deg,#2c7bb6,#74add1,#abd9e9,#abdda4,#d8eca0,#fee08b,#fdae61,#d78046,#8c5132)}
+  .ramp-l{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-left:26px}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  td{padding:5px 0;border-bottom:1px solid var(--line);vertical-align:top}
+  td:last-child{text-align:right;font-variant-numeric:tabular-nums;padding-left:10px}
+  table.src-t td:last-child{text-align:left;font-variant-numeric:normal}
+  table.src-t td:first-child{width:34%;font-weight:600;padding-right:8px}
+  .bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin-top:3px}
+  .bar i{display:block;height:100%}
+  .note{background:#fff7e8;border:1px solid #f1dfb8;color:#6b4e12;border-radius:6px;padding:8px 10px;font-size:12.5px;margin:10px 0}
+  .key{background:var(--accent-soft);border-radius:6px;padding:8px 10px;font-size:12.5px;margin:8px 0}
+  .muted{color:var(--muted);font-size:12.5px}
+  .btns{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+  .btn{border:1px solid var(--line);background:#fff;border-radius:6px;padding:6px 10px;font:inherit;font-size:13px;cursor:pointer}
+  .btn:hover{border-color:var(--accent);color:var(--accent)}
+  .btn.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .zone-list .z{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);cursor:pointer}
+  .zone-list .z span.a{margin-left:auto;color:var(--muted);font-variant-numeric:tabular-nums}
+  #map{height:100%}
+  #status{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);z-index:800;background:rgba(255,255,255,.92);border:1px solid var(--line);border-radius:6px;padding:4px 10px;font-size:12px;font-variant-numeric:tabular-nums;pointer-events:none;white-space:nowrap}
+  .leaflet-pane.hill-pane{mix-blend-mode:multiply}
+  .lbl{background:none;border:0;box-shadow:none;font-weight:600;color:#222;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff;padding:0}
+  .lbl:before{display:none}
+  .lbl.town{font-size:13px}
+  .lbl.city{font-size:15px;text-transform:uppercase;letter-spacing:.5px}
+  .lbl.bpt{font-size:11px;color:#7a1f1f}
+  .lbl.zone{font-size:13px;color:#8a1c1c;letter-spacing:1px;text-transform:uppercase}
+  .clab{background:none;border:0}
+  .clab span{display:inline-block;transform-origin:center;font:600 11px/1 "Segoe UI",Arial,sans-serif;color:#4b3a1e;text-shadow:0 0 2px #fff,0 0 2px #fff,0 0 3px #fff,0 0 3px #fff;white-space:nowrap;position:relative;left:-50%;top:-6px}
+  .leaflet-popup-content{font-size:13px;margin:10px 12px}
+  .pp-t{font-weight:600;margin-bottom:4px}
+  .pp td{padding:2px 0;border:0}
+  .pp td:last-child{padding-left:12px}
+  #modal{position:fixed;inset:0;background:rgba(0,0,0,.3);display:none;align-items:center;justify-content:center;z-index:2000}
+  #modal .box{background:#fff;border-radius:10px;padding:18px;width:320px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+  #modal label{display:block;font-size:12px;color:var(--muted);margin:10px 0 4px}
+  #modal select,#modal input,#modal textarea{width:100%;font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:6px}
+  .embed .leaflet-draw,.embed .leaflet-control-zoom{display:none}
+  @media (max-width:800px){#app{grid-template-columns:1fr;grid-template-rows:45vh 55vh}aside{order:2}}
+</style>
+</head>
+<body>
+<div id="app">
+  <aside>
+    <header>
+      <h1>Kpomé-Dalavé Green City</h1>
+      <p>WebGIS de caractérisation du site · 1 177 ha · Préfecture du Zio, Région Maritime, Togo</p>
+    </header>
+    <nav>
+      <button data-t="t-layers" class="on">Couches</button>
+      <button data-t="t-site">Fiche du site</button>
+      <button data-t="t-plan">Esquisse</button>
+      <button data-t="t-about">Sources</button>
+    </nav>
+
+    <section id="t-layers" class="tab on">
+      <div id="groups"></div>
+      <p class="muted" style="margin-top:12px">Cliquez sur la carte pour connaître l'altitude et la pente (dans un rayon d'environ 5 km autour du site). Cliquez sur un objet pour ses attributs. Le bouton <b>i</b> indique la source et la méthode de chaque couche.</p>
+    </section>
+
+    <section id="t-site" class="tab">
+      <h2>Relief à l'intérieur de la limite</h2>
+      <table>
+        <tr><td>Surface (plan de délimitation)</td><td>1 177 ha</td></tr>
+        <tr><td>Altitudes</td><td>5,0 – 39,6 m</td></tr>
+        <tr><td>Altitude moyenne / médiane</td><td>20,4 / 19,6 m</td></tr>
+        <tr><td>Dénivelé (max − min)</td><td>34,6 m</td></tr>
+        <tr><td>Pente moyenne / médiane</td><td>2,0 / 1,8 %</td></tr>
+        <tr><td>Pente maximale</td><td>15,2 %</td></tr>
+      </table>
+      <h2>Classes de pente</h2>
+      <div id="slopeTable"></div>
+      <p class="muted">98 % du site a une pente inférieure à 5 % : terrain plat à doucement incliné, facile à aménager. Sur un terrain aussi plat, c'est l'évacuation des eaux pluviales qui demandera le plus d'attention, plus que les terrassements.</p>
+
+      <h2>Hydrologie (calculée à partir du MNT)</h2>
+      <table id="hydroTable"></table>
+      <div class="key">Un talweg principal (ordre de Strahler 4, environ 4,6 km dans le site, jusqu'à 29 km² de bassin amont) traverse le site d'ouest en est jusqu'au point bas. Un cours d'eau plus important (ordre 5, environ 186 km² de bassin amont) passe à l'angle nord-est. Ces axes correspondent probablement à la <i>Rivière Akpatoé</i> du plan de délimitation et à ses affluents. Ils sont à réserver comme corridors verts et bleus : pas de construction, rétention possible.</div>
+
+      <h2>Sols et géologie (cartes régionales)</h2>
+      <table id="soilTable"></table>
+      <p class="muted">Ces cartes ont une résolution de 250 m à 1:10 000 000. Elles donnent une tendance régionale et ne remplacent pas une étude géotechnique (sondages, essais).</p>
+
+      <h2>Distances depuis la limite du site</h2>
+      <table id="proxTable"></table>
+
+      <h2>Précision des altitudes</h2>
+      <p class="muted">Le Copernicus GLO-30 est un modèle numérique de <b>surface</b> à mailles de 30 m. Exigence officielle : précision verticale absolue inférieure à 4 m (90 % des points), précision relative inférieure à 2 m pour des pentes ≤ 20 %. Les validations publiées donnent plutôt 1 à 2 m d'erreur en terrain dégagé. La végétation et les bâtiments ajoutent des mètres. Les valeurs sont stockées au centimètre, mais elles ne sont fiables qu'à quelques mètres près. Pour la conception détaillée, un levé topographique, ou un levé par drone ou LiDAR, est indispensable.</p>
+    </section>
+
+    <section id="t-plan" class="tab">
+      <h2>Esquisser des zones d'aménagement</h2>
+      <p class="muted">Les outils de dessin (en haut à droite de la carte) permettent de tracer des zones, des lignes ou des points. Chaque forme reçoit une catégorie d'usage et des notes, et les surfaces s'affichent en hectares. Les esquisses restent dans ce navigateur et peuvent être exportées en GeoJSON pour QGIS ou la CAO.</p>
+      <div class="btns">
+        <button class="btn primary" id="exp">Exporter (GeoJSON)</button>
+        <button class="btn" id="imp">Importer…</button>
+        <button class="btn" id="clr">Tout effacer</button>
+        <input type="file" id="impf" accept=".geojson,.json" hidden>
+      </div>
+      <div id="zoneSum" class="muted"></div>
+      <div class="zone-list" id="zones"></div>
+    </section>
+
+    <section id="t-about" class="tab">
+      <h2>Sources des données</h2>
+      <table class="src-t" id="srcTable"></table>
+      <h2>Traitements (QGIS 3.34 + GRASS 8.5)</h2>
+      <p class="muted">Le MNT est reprojeté en WGS 84 / UTM 31N (EPSG:32631) à 30 m. QGIS a servi pour l'ombrage multidirectionnel, les pentes en %, les courbes de niveau tous les 2 m, les statistiques zonales et les distances. GRASS <i>r.watershed</i> (écoulement D8, algorithme A* sans remplissage préalable) a calculé les directions et l'accumulation de l'écoulement. GRASS <i>r.stream.extract</i> a tracé le réseau, avec un seuil de 300 cellules (0,27 km²). L'ordre de Strahler et la surface du bassin amont de chaque tronçon ont été calculés par script à partir de ce réseau. GRASS <i>r.water.outlet</i> a délimité le bassin versant à partir du point le plus bas du site. Les couches web sont affichées en Web Mercator.</p>
+      <h2>Limites</h2>
+      <p class="muted">Le MNT décrit la surface : canopée et bâtiments compris. Sur un terrain très plat, le réseau dérivé du MNT peut s'écarter de plusieurs dizaines de mètres du lit réel. Les ponceaux sous les routes et la voie ferrée ne sont pas représentés. La couverture OpenStreetMap est incomplète en zone rurale. La limite « Grand Lomé » est une approximation : elle réunit la préfecture du Golfe (avant son découpage en 2011) et la commune de Lomé, d'après geoBoundaries 2017. Le District Autonome du Grand Lomé couvre officiellement les préfectures du Golfe et d'Agoè-Nyivé.</p>
+      <p class="muted">Cette application fonctionne hors ligne. Seuls les fonds de carte (Esri, OpenTopoMap, Google) nécessitent Internet.</p>
+    </section>
+  </aside>
+  <div style="position:relative">
+    <div id="map"></div>
+    <div id="status">Déplacez le curseur sur la carte</div>
+  </div>
+</div>
+
+<div id="modal"><div class="box">
+  <div style="font-weight:600">Détails de la zone</div>
+  <label>Catégorie d'usage</label>
+  <select id="mCat"></select>
+  <label>Nom</label>
+  <input id="mName" placeholder="ex. Habitat phase 1">
+  <label>Notes</label>
+  <textarea id="mNote" rows="3"></textarea>
+  <div class="btns" style="justify-content:flex-end;margin-top:14px">
+    <button class="btn" id="mDel">Supprimer</button>
+    <button class="btn primary" id="mOk">Enregistrer</button>
+  </div>
+</div></div>
+
+<script src="lib/leaflet.js"></script>
+<script src="lib/leaflet.draw.js"></script>
+<script src="data/layers.js"></script>
+<script src="data/grids.js"></script>
+<script>
+// ---------- French UI for Leaflet.draw ----------
+(function(){const d=L.drawLocal;
+  d.draw.toolbar.actions={title:'Annuler le dessin',text:'Annuler'};d.draw.toolbar.finish={title:'Terminer le dessin',text:'Terminer'};d.draw.toolbar.undo={title:'Supprimer le dernier point',text:'Supprimer le dernier point'};
+  d.draw.toolbar.buttons={polyline:'Tracer une ligne',polygon:'Tracer une zone',rectangle:'Tracer un rectangle',circle:'Cercle',marker:'Placer un point',circlemarker:'Point'};
+  d.draw.handlers.polygon.tooltip={start:'Cliquez pour commencer la zone.',cont:'Cliquez pour continuer la zone.',end:'Cliquez sur le premier point pour fermer la zone.'};
+  d.draw.handlers.polyline.tooltip={start:'Cliquez pour commencer la ligne.',cont:'Cliquez pour continuer la ligne.',end:'Cliquez sur le dernier point pour terminer.'};
+  d.draw.handlers.polyline.error='<strong>Erreur :</strong> les côtés ne peuvent pas se croiser.';
+  d.draw.handlers.rectangle.tooltip={start:'Cliquez et faites glisser pour tracer un rectangle.'};d.draw.handlers.simpleshape.tooltip={end:'Relâchez la souris pour terminer.'};
+  d.draw.handlers.marker.tooltip={start:'Cliquez sur la carte pour placer le point.'};
+  d.edit.toolbar.actions={save:{title:'Enregistrer',text:'Enregistrer'},cancel:{title:'Annuler',text:'Annuler'},clearAll:{title:'Tout effacer',text:'Tout effacer'}};
+  d.edit.toolbar.buttons={edit:'Modifier les formes',editDisabled:'Aucune forme à modifier',remove:'Supprimer des formes',removeDisabled:'Aucune forme à supprimer'};
+  d.edit.handlers.edit.tooltip={text:'Déplacez les sommets pour modifier.',subtext:'Cliquez sur Annuler pour revenir en arrière.'};d.edit.handlers.remove.tooltip={text:'Cliquez sur une forme pour la supprimer.'};
+})();
+
+const fr=(v,d=1)=>(+v).toLocaleString('fr-FR',{minimumFractionDigits:d,maximumFractionDigits:d});
+// ---------- map & panes ----------
+const map=L.map('map',{zoomControl:true,preferCanvas:true}).setView([6.365,1.311],13);
+[['terrain',250],['hill',260],['slope',270],['soil',300],['zones',340],['hydro',390],['ctx',380],['lab',620]].forEach(([n,z])=>{const p=map.createPane(n);p.style.zIndex=z;if(n==='hill')p.classList.add('hill-pane');});
+map.getPane('lab').style.pointerEvents='none';
+L.control.scale({imperial:false}).addTo(map);
+
+// ---------- base maps ----------
+const SITEBOX=L.latLngBounds([[6.285,1.225],[6.445,1.395]]);
+const esriGrey=()=>L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}',{maxZoom:16,maxNativeZoom:16,attribution:'Fond © Esri, HERE, Garmin, © contributeurs OpenStreetMap'});
+const bases={
+  'Gris clair (Esri)':esriGrey(),
+  'Rues (Esri)':L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Fond © Esri, HERE, Garmin, © contributeurs OpenStreetMap'}),
+  'Topographique (OpenTopoMap)':L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png',{maxZoom:17,attribution:'© contributeurs OpenStreetMap, SRTM | © OpenTopoMap (CC-BY-SA)'}),
+  'Satellite (Esri World Imagery)':L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Imagerie © Esri, Maxar, Earthstar Geographics'}),
+  'Satellite Google (zone du site)':L.layerGroup([esriGrey(),L.tileLayer('https://mt{s}.google.com/vt/lyrs=s&x={x}&y={y}&z={z}',{subdomains:'0123',maxZoom:20,bounds:SITEBOX,attribution:'Imagerie © Google'})]),
+  'Aucun (hors ligne)':L.layerGroup()
+};
+let curBase=bases['Gris clair (Esri)'].addTo(map);
+
+// ---------- raster overlays (rendered in QGIS, EPSG:3857 PNG) ----------
+const RB=[[6.110095135797722,1.06],[6.54,1.4901133580364267]];
+const hill=L.imageOverlay('img/hillshade.png',RB,{pane:'hill',opacity:.55});
+const elev=L.imageOverlay('img/elevation.png',RB,{pane:'terrain',opacity:.55});
+const slope=L.imageOverlay('img/slope.png',RB,{pane:'slope',opacity:.75});
+
+// ---------- helpers ----------
+const roadStyle=h=>{const t=(h||'').replace('_link','');
+  const s={trunk:['#c0392b',4],primary:['#d35400',3.5],secondary:['#e67e22',3],tertiary:['#f1c40f',2.4],unclassified:['#8d8d8d',1.6],residential:['#9a9a9a',1.3],track:['#a1887f',1.2],path:['#a1887f',1],footway:['#a1887f',.9]}[t]||['#9e9e9e',1.1];
+  return {color:s[0],weight:s[1],opacity:.95,dashArray:(t==='track'||t==='path'||t==='footway')?'4 3':null};};
+const ROADFR={trunk:'Route nationale (trunk)',primary:'Route principale',secondary:'Route secondaire',tertiary:'Route tertiaire',unclassified:'Route non classée',residential:'Rue résidentielle',track:'Piste',path:'Sentier',footway:'Chemin piéton'};
+const urbanCol={residential:'#f4a261',industrial:'#8e7cc3',commercial:'#e76f8a',retail:'#e76f8a'};
+const URBFR={residential:'Résidentiel',industrial:'Industriel',commercial:'Commercial',retail:'Commerce de détail'};
+const contourCol=e=>{const st=[[0,'#2c7bb6'],[8,'#74add1'],[15,'#5aa06a'],[25,'#a3b84a'],[40,'#c9962f'],[60,'#a8642f'],[90,'#7a4a2a']];let c=st[0][1];st.forEach(([v,cc])=>{if(e>=v)c=cc});return c;};
+const tagVal=(ot,k)=>{if(!ot)return null;const m=ot.match(new RegExp('"'+k+'"=>"([^"]*)"'));return m?m[1]:null;};
+const popup=(title,rows)=>`<div class="pp-t">${title}</div><table class="pp">${rows.filter(r=>r[1]!=null&&r[1]!=='').map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}</table>`;
+const sw=(c,line)=>`<span class="sw${line?' line':''}" style="${line?'border-top-color':'background'}:${c}"></span>`;
+const legend=rows=>'<div class="legend">'+rows.map(([c,t,l])=>`<div class="row">${sw(c,l)}${t}</div>`).join('')+'</div>';
+
+// ---------- vector layers ----------
+const V={};
+// Site
+V.site=L.layerGroup([L.geoJSON(GEO.site,{style:{color:'#fff',weight:7,opacity:.9,fill:false}}),
+  L.geoJSON(GEO.site,{style:{color:'#0b3d2c',weight:3.2,fillColor:'#1f6f4a',fillOpacity:.06},
+    onEachFeature:(f,l)=>l.bindPopup(popup('Site de Kpomé-Dalavé',[['Surface','1 177 ha'],['Altitudes','5,0 – 39,6 m (moy. 20,4)'],['Pente moyenne','2,0 %'],['Préfecture','Zio']]))})]);
+V.bpts=L.geoJSON(GEO.boundary_points,{pointToLayer:(f,ll)=>{const p=f.properties;const m=L.circleMarker(ll,{radius:4.5,color:'#7a1f1f',weight:1.5,fillColor:'#fff',fillOpacity:1});
+  m.bindTooltip(p.Name,{permanent:true,direction:'top',offset:[0,-5],className:'lbl bpt'});
+  m.bindPopup(popup('Borne '+p.Name,[['UTM 31N X',fr(p.UTM31N_x,2)+' m'],['UTM 31N Y',fr(p.UTM31N_y,2)+' m'],['Longitude',(+p.WGS84_x).toFixed(8)+'°'],['Latitude',(+p.WGS84_y).toFixed(8)+'°']]));return m;}});
+// Relief
+V.contours=L.geoJSON(GEO.contours,{pane:'ctx',style:f=>{const e=f.properties.ELEV;const idx=e%10===0;return {color:idx?'#6b4f2a':contourCol(e),weight:idx?1.8:.6,opacity:idx?.95:.65};},
+  onEachFeature:(f,l)=>l.bindTooltip(f.properties.ELEV+' m',{sticky:true})});
+V.clabels=L.layerGroup(GEO.contours_etiquettes.features.map(f=>{const [x,y]=f.geometry.coordinates;
+  return L.marker([y,x],{pane:'lab',interactive:false,icon:L.divIcon({className:'clab',iconSize:[0,0],html:`<span style="transform:rotate(${f.properties.angle}deg)">${f.properties.elev} m</span>`})});}));
+// Hydrology
+const ordW=o=>[0,.7,1.1,1.6,2.2,3,3.8,4.6][o]||1;
+V.streams=L.geoJSON(GEO.reseau_hydro,{pane:'hydro',style:f=>({color:f.properties.strahler>=4?'#08519c':'#3182bd',weight:ordW(f.properties.strahler),opacity:.9}),
+  onEachFeature:(f,l)=>l.bindPopup(popup('Écoulement dérivé du MNT',[['Ordre de Strahler',f.properties.strahler],['Bassin amont',fr(f.properties.bv_km2,2)+' km²'],['Méthode','GRASS r.stream.extract (seuil 0,27 km²)']]))});
+V.catch=L.geoJSON(GEO.bassin_versant,{pane:'zones',style:{color:'#6a3d9a',weight:2.4,dashArray:'6 4',fillColor:'#6a3d9a',fillOpacity:.08},
+  onEachFeature:(f,l)=>l.bindPopup(popup('Bassin versant du point bas du site',[['Surface',fr(FACTS.catchment.area_km2,1)+' km²'],['Altitudes',fr(FACTS.catchment.elev_min)+' – '+fr(FACTS.catchment.elev_max)+' m'],['Part du site incluse',fr(FACTS.catchment.site_share_in_catch_pct)+' %'],['Exutoire','point bas du site ('+fr(FACTS.catchment.outlet_elev)+' m)']]))});
+V.outlet=L.geoJSON(GEO.exutoire,{pane:'hydro',pointToLayer:(f,ll)=>{const m=L.circleMarker(ll,{radius:7,color:'#fff',weight:2,fillColor:'#6a3d9a',fillOpacity:1});
+  m.bindTooltip('Point bas · exutoire',{permanent:true,direction:'right',offset:[8,0],className:'lbl'});m.bindPopup(popup('Point bas du site (exutoire)',[['Altitude MNT',fr(f.properties.altitude_m)+' m'],['UTM 31N','315 528 / 703 587']]));return m;}});
+V.rivers=L.geoJSON(GEO.rivers,{pane:'ctx',style:f=>({color:'#1f78b4',weight:f.properties.waterway==='river'?2.6:1.3,opacity:.9,dashArray:'1 0'}),
+  onEachFeature:(f,l)=>l.bindPopup(popup('Cours d\'eau (OSM)',[['Type',{river:'Rivière',stream:'Ruisseau',canal:'Canal',drain:'Drain',ditch:'Fossé'}[f.properties.waterway]||f.properties.waterway],['Nom',f.properties.name||'(sans nom)']]))});
+V.water=L.geoJSON(GEO.water_areas,{pane:'ctx',style:f=>f.properties.natural==='wetland'?{color:'#3a9e9e',weight:.6,fillColor:'#7fcdbb',fillOpacity:.35,dashArray:'2 2'}:{color:'#2b8cbe',weight:.6,fillColor:'#6baed6',fillOpacity:.6},
+  onEachFeature:(f,l)=>l.bindPopup(popup(f.properties.natural==='wetland'?'Zone humide (OSM)':'Plan d\'eau (OSM)',[['Nom',f.properties.name]]))});
+// Soils & geology
+const WRBC={'Acrisols':'#e0a96d','Arénosols':'#f3e3a1','Cambisols':'#c9b37e','Fluvisols':'#8ecae6','Gleysols':'#5e9fa3','Lixisols':'#d08c60','Luvisols':'#b5651d','Vertisols':'#6d597a'};
+V.wrb=L.geoJSON(GEO.sols_wrb,{pane:'soil',style:f=>({color:'#fff',weight:.5,fillColor:WRBC[f.properties.classe_wrb]||'#ccc',fillOpacity:.6}),
+  onEachFeature:(f,l)=>l.bindPopup(popup('Sol (WRB) : '+f.properties.classe_wrb,[['Description',f.properties.description],['Source','SoilGrids 2.0 (ISRIC), 250 m, classe la plus probable']]))});
+const TXC={'Sable':'#fff5b8','Sable limoneux':'#f5df8a','Limon sableux':'#e9c46a','Limon':'#c9a66b','Limon silteux':'#b7b7a4','Silt':'#a5a58d','Limon argilo-sableux':'#d4a373','Limon argileux':'#bc6c25','Limon argilo-silteux':'#a68a64','Argile sableuse':'#9c6644','Argile silteuse':'#7f5539','Argile':'#5e3c26'};
+V.tex=L.geoJSON(GEO.texture_sol,{pane:'soil',style:f=>({color:'#fff',weight:.5,fillColor:TXC[f.properties.texture]||'#ccc',fillOpacity:.6}),
+  onEachFeature:(f,l)=>l.bindPopup(popup('Texture du sol (15–30 cm)',[['Classe USDA',f.properties.texture],['Source','SoilGrids 2.0 : argile et sable 15–30 cm']]))});
+const HGC={'Formations meubles (sables, argiles, alluvions)':'#f6e8b1','Roches sédimentaires consolidées':'#e9c46a','Socle cristallin (granites, gneiss)':'#e76f51','Eaux de surface (lagunes, lacs)':'#8ecae6'};
+V.hg=L.geoJSON(GEO.hydrogeologie,{pane:'soil',style:f=>({color:'#7a6a3a',weight:.8,fillColor:HGC[f.properties.milieu]||'#ccc',fillOpacity:.55}),
+  onEachFeature:(f,l)=>l.bindPopup(popup('Milieu hydrogéologique',[['Formation',f.properties.milieu],['Aquifère',f.properties.aquifere],['Source','BGS Africa Groundwater Atlas (1:5 000 000)']]))});
+const GEOC={'Quaternaire':'#fff3b0','Crétacé supérieur':'#a7c957','Néoprotérozoïque – Cambrien':'#e5989b','Mésoarchéen – Néoarchéen':'#b5838d'};
+V.geol=L.geoJSON(GEO.geologie,{pane:'soil',style:f=>({color:'#6b5b3a',weight:.8,fillColor:GEOC[f.properties.age]||'#ddd',fillOpacity:.55}),
+  onEachFeature:(f,l)=>l.bindPopup(popup('Géologie',[['Âge',f.properties.age],['Lithologie',f.properties.lithologie],['Source','Carte géologique de l\'Afrique 1:10 M (CGMW-BRGM 2016) via Macrostrat']]))});
+// Urban context & admin
+V.grandLome=L.geoJSON(GEO.grand_lome,{pane:'zones',style:{color:'#d95f02',weight:2.2,dashArray:'10 6',fillColor:'#d95f02',fillOpacity:.07},
+  onEachFeature:(f,l)=>{l.bindPopup(popup('Grand Lomé (limite approximative)',[['Surface',fr(f.properties.surf_km2,0)+' km²'],['Composition','Préfecture du Golfe (avant 2011) + commune de Lomé'],['Officiellement','District Autonome du Grand Lomé = préfectures du Golfe et d\'Agoè-Nyivé (13 communes)'],['Source','geoBoundaries 2017 (OSM), CC BY-SA']]));
+    l.bindTooltip('Grand Lomé',{permanent:true,direction:'center',className:'lbl zone'});}});
+V.lome=L.geoJSON(GEO.lome_boundary,{pane:'ctx',style:{color:'#b2182b',weight:2.5,fill:true,fillColor:'#b2182b',fillOpacity:.06},
+  onEachFeature:(f,l)=>{l.bindPopup(popup('Commune de Lomé (ville historique)',[['Surface',fr(FACTS.admin.lome_osm_km2,0)+' km²'],['Découpage','5 arrondissements'],['Source','OpenStreetMap, relation 6607308 (admin_level 8)']]));
+    l.bindTooltip('Lomé (commune)',{permanent:true,direction:'center',className:'lbl city'});}});
+V.zio=L.geoJSON(GEO.prefecture_zio,{pane:'zones',style:{color:'#555',weight:1.6,dashArray:'3 5',fill:false},
+  onEachFeature:(f,l)=>l.bindPopup(popup('Préfecture du Zio',[['Chef-lieu','Tsévié'],['Surface',fr(f.properties.surf_km2,0)+' km²'],['Source','geoBoundaries 2017 (OSM)']]))});
+V.urban=L.geoJSON(GEO.urban_landuse,{pane:'ctx',style:f=>({color:urbanCol[f.properties.landuse]||'#f4a261',weight:.6,fillOpacity:.35}),
+  onEachFeature:(f,l)=>l.bindPopup(popup('Occupation urbaine (OSM)',[['Type',URBFR[f.properties.landuse]||f.properties.landuse],['Nom',f.properties.name]]))});
+const PLFR={city:'Ville',town:'Petite ville',village:'Village',suburb:'Quartier',hamlet:'Hameau',locality:'Lieu-dit',neighbourhood:'Quartier'};
+V.places=L.geoJSON(GEO.places,{pane:'ctx',pointToLayer:(f,ll)=>{const p=f.properties.place;const big=p==='city'||p==='town';
+  const m=L.circleMarker(ll,{pane:'ctx',radius:p==='city'?7:big?6:p==='village'||p==='suburb'?4:3,color:'#333',weight:1,fillColor:big?'#333':'#fff',fillOpacity:1});
+  m.bindTooltip(f.properties.name,{permanent:true,direction:'right',offset:[6,0],className:'lbl '+(p==='city'?'city':big?'town':'')});
+  m.bindPopup(popup(f.properties.name,[['Type',PLFR[p]||p]]));return m;}});
+// Access
+V.roads=L.geoJSON(GEO.roads_main,{pane:'ctx',style:f=>roadStyle(f.properties.highway),onEachFeature:(f,l)=>l.bindPopup(popup('Route',[['Classe',ROADFR[f.properties.highway.replace('_link','')]||f.properties.highway],['Nom',f.properties.name],['Réf.',f.properties.ref]]))});
+V.roadsLocal=L.geoJSON(GEO.roads_local,{pane:'ctx',style:f=>roadStyle(f.properties.highway),onEachFeature:(f,l)=>l.bindPopup(popup('Voie locale',[['Classe',ROADFR[f.properties.highway]||f.properties.highway],['Nom',f.properties.name]]))});
+V.rail=L.layerGroup([L.geoJSON(GEO.railways,{pane:'ctx',style:{color:'#222',weight:4,opacity:.9}}),
+  L.geoJSON(GEO.railways,{pane:'ctx',style:{color:'#fff',weight:2,dashArray:'8 8'},onEachFeature:(f,l)=>{const o=f.properties.other_tags;l.bindPopup(popup('Voie ferrée',[['Exploitant',tagVal(o,'operator')],['Usage',tagVal(o,'usage')],['Trafic',tagVal(o,'railway:traffic_mode')],['Écartement (mm)',tagVal(o,'gauge')]]));}})]);
+V.amen=L.geoJSON(GEO.amenities,{pane:'ctx',pointToLayer:(f,ll)=>L.circleMarker(ll,{pane:'ctx',radius:5,color:'#6a3d9a',fillColor:'#cab2d6',fillOpacity:1,weight:1.5}),
+  onEachFeature:(f,l)=>l.bindPopup(popup(f.properties.name||'Équipement',[['Type',tagVal(f.properties.other_tags,'amenity')]]))});
+
+// ---------- grouped layer panel ----------
+const OSM='© contributeurs OpenStreetMap (ODbL), extrait Overpass API, déc. 2026.';
+const COP='Copernicus DEM GLO-30 (ESA / Airbus, 2021), modèle numérique de surface à 30 m.';
+const GROUPS=[
+ {t:'Fonds de carte',open:false,base:true},
+ {t:'Site',open:true,items:[
+  ['Limite du site',V.site,{on:true,sw:sw('#0b3d2c',1),src:'Plan de délimitation du site de Kpomé-Dalavé (KML fourni : export_utm_vers_wgs84.kml), 1 177 ha.'}],
+  ['Bornes B1–B19',V.bpts,{on:true,sw:sw('#fff;border:2px solid #7a1f1f;border-radius:50%;width:12px'),src:'Bornes du plan de délimitation. Longitude et latitude calculées dans QGIS (UTM 31N → WGS 84, outil « Ajouter les champs X/Y »).'}]]},
+ {t:'Relief (MNT 30 m)',open:true,items:[
+  ['Ombrage',hill,{on:true,op:.55,sw:sw('linear-gradient(90deg,#555,#eee)'),src:COP+' Ombrage multidirectionnel calculé dans QGIS (exagération ×3).'}],
+  ['Teinte altimétrique',elev,{on:true,op:.55,sw:sw('linear-gradient(90deg,#2c7bb6,#abdda4,#fee08b,#8c5132)'),leg:'<div class="ramp"></div><div class="ramp-l"><span>0</span><span>15</span><span>40</span><span>85</span><span>125 m</span></div>',src:COP+' Rampe de couleurs (QGIS, « Relief coloré »).'}],
+  ['Classes de pente',slope,{op:.75,sw:sw('linear-gradient(90deg,#1a9850,#a6d96a,#fee08b,#f46d43,#a50026)'),leg:legend([['#1a9850','0–2 % plat'],['#a6d96a','2–5 % faible'],['#fee08b','5–10 % modérée'],['#f46d43','10–15 % forte'],['#a50026','> 15 % très forte']]),src:COP+' Pente en % (QGIS), reclassée en 5 classes.'}],
+  ['Courbes de niveau (2 m, maîtresses 10 m)',V.contours,{on:true,sw:sw('#6b4f2a',1),src:COP+' Courbes de niveau calculées par GDAL (QGIS) tous les 2 m. Les courbes maîtresses (tous les 10 m) sont épaissies.'}],
+  ['Cotes des courbes maîtresses',V.clabels,{on:true,minZoom:14,sw:'<span class="sw" style="border:0;font:600 10px/12px Arial;color:#4b3a1e">20</span>',src:'Étiquettes placées le long des courbes maîtresses, une tous les 1,8 km environ. Elles s\'affichent à partir du zoom 14.'}]]},
+ {t:'Hydrologie',open:true,items:[
+  ['Réseau d\'écoulement dérivé du MNT',V.streams,{on:true,sw:sw('#08519c',1),leg:legend([['#3182bd','Ordre 1–3 (petits talwegs)',1],['#08519c','Ordre 4–7 (axes principaux)',1]]),src:COP+' GRASS r.watershed (accumulation de l\'écoulement) puis r.stream.extract (seuil 300 cellules, soit 0,27 km²). Ordre de Strahler et bassin amont calculés par script. Le tracé reste théorique et doit être vérifié sur le terrain.'}],
+  ['Bassin versant du point bas',V.catch,{on:true,sw:sw('#6a3d9a',1),src:'GRASS r.water.outlet sur les directions d\'écoulement (r.watershed), exutoire placé au point le plus bas du site (5,0 m).'}],
+  ['Point bas (exutoire)',V.outlet,{on:true,sw:sw('#6a3d9a;border-radius:50%;width:12px'),src:'Cellule d\'altitude minimale du MNT à l\'intérieur de la limite (QGIS : découpage du MNT par la limite).'}],
+  ['Cours d\'eau cartographiés (OSM)',V.rivers,{sw:sw('#1f78b4',1),src:OSM+' Cours d\'eau incomplets : la Rivière Akpatoé n\'y figure pas.'}],
+  ['Plans d\'eau et zones humides (OSM)',V.water,{on:true,sw:sw('#6baed6'),src:OSM}]]},
+ {t:'Sols et géologie',open:false,items:[
+  ['Types de sols (WRB)',V.wrb,{op:.6,sw:sw('#6d597a'),leg:legend(Object.entries(WRBC).filter(([k])=>GEO.sols_wrb.features.some(f=>f.properties.classe_wrb===k)).map(([k,c])=>[c,k])),src:'SoilGrids 2.0, ISRIC (Poggio et al., 2021), CC BY 4.0. Classe WRB la plus probable, 250 m, service WCS. Prédiction par modèle, à confirmer par sondages.'}],
+  ['Texture du sol (15–30 cm)',V.tex,{op:.6,sw:sw('#d4a373'),leg:legend(Object.entries(TXC).filter(([k])=>GEO.texture_sol.features.some(f=>f.properties.texture===k)).map(([k,c])=>[c,k])),src:'SoilGrids 2.0 (ISRIC) : argile et sable à 15–30 cm. Classe de texture USDA calculée par script.'}],
+  ['Milieux hydrogéologiques',V.hg,{op:.55,sw:sw('#e9c46a'),leg:legend(Object.entries(HGC).map(([k,c])=>[c,k])),src:'British Geological Survey, Africa Groundwater Atlas (MacDonald et al., 2012), service ArcGIS « Hydrogeological Environment », 1:5 000 000.'}],
+  ['Géologie (âge des formations)',V.geol,{op:.55,sw:sw('#fff3b0'),leg:legend(Object.entries(GEOC).map(([k,c])=>[c,k])),src:'Carte géologique de l\'Afrique au 1:10 000 000 (Thiéblemont éd., CGMW-BRGM 2016), via l\'API Macrostrat (CC BY 4.0). Échelle très petite.'}]]},
+ {t:'Agglomérations et limites',open:true,items:[
+  ['Localités',V.places,{on:true,sw:sw('#333;border-radius:50%;width:10px;height:10px'),src:OSM+' Nœuds place=city/town/village/suburb.'}],
+  ['Grand Lomé (approx.)',V.grandLome,{on:true,sw:sw('#d95f02',1),src:'geoBoundaries 2017 (ADM2, source OSM), CC BY-SA : préfecture du Golfe et commune de Lomé réunies dans QGIS. Équivaut à peu près au District Autonome du Grand Lomé (préfectures du Golfe et d\'Agoè-Nyivé).'}],
+  ['Commune de Lomé (historique)',V.lome,{on:true,sw:sw('#b2182b',1),src:OSM+' Relation 6607308 (admin_level 8) : la ville historique et ses 5 arrondissements, soit 92 km².'}],
+  ['Préfecture du Zio (Tsévié)',V.zio,{sw:sw('#555',1),src:'geoBoundaries 2017 (ADM2). Le site se trouve dans cette préfecture.'}],
+  ['Occupation urbaine (OSM)',V.urban,{on:true,sw:sw('#f4a261'),leg:legend([['#f4a261','Résidentiel'],['#8e7cc3','Industriel'],['#e76f8a','Commercial']]),src:OSM+' Polygones landuse=residential/industrial/commercial/retail.'}]]},
+ {t:'Accès et réseaux',open:false,items:[
+  ['Routes principales',V.roads,{on:true,sw:sw('#e67e22',1),leg:legend([['#c0392b','Nationale N1 (Lomé–Cinkassé)',1],['#e67e22','Secondaire (Lomé–Vogan)',1],['#f1c40f','Tertiaire',1]]),src:OSM}],
+  ['Voies locales et pistes',V.roadsLocal,{on:true,sw:sw('#9a9a9a',1),src:OSM}],
+  ['Voie ferrée',V.rail,{on:true,sw:sw('#222',1),src:OSM}],
+  ['Équipements proches',V.amen,{sw:sw('#cab2d6'),src:OSM}]]}
+];
+const G=document.getElementById('groups');const minZoomLayers=[];
+GROUPS.forEach(g=>{const d=document.createElement('details');d.className='grp';d.open=g.open;
+  d.innerHTML=`<summary>${g.t}<span class="cnt"></span></summary><div class="gbody"></div>`;const body=d.querySelector('.gbody');
+  if(g.base){Object.keys(bases).forEach((k,i)=>{const r=document.createElement('div');r.className='lyr';
+      r.innerHTML=`<label><input type="radio" name="bm" ${i===0?'checked':''}> ${k}</label>`;
+      r.querySelector('input').onchange=()=>{map.removeLayer(curBase);curBase=bases[k].addTo(map);};body.appendChild(r);});
+    const s=document.createElement('div');s.className='src on';s.style.marginLeft='0';s.innerHTML='Fonds en ligne (connexion Internet requise). L\'imagerie Google n\'est chargée que dans le cadre du site (≈ 19 × 18 km) : elle est diffusée en direct et n\'est ni stockée ni redistribuée.';body.appendChild(s);
+  } else g.items.forEach(([name,layer,o])=>{const r=document.createElement('div');
+    r.innerHTML=`<div class="lyr"><label><input type="checkbox" ${o.on?'checked':''}> ${o.sw||''}<span>${name}</span></label>${o.op!=null?`<input type="range" min="0" max="100" value="${o.op*100}">`:''}<button class="ib" title="Source et méthode">i</button></div>${o.leg||''}<div class="src">${o.src}</div>`;
+    const cb=r.querySelector('input[type=checkbox]');
+    const show=()=>{const ok=cb.checked&&(!o.minZoom||map.getZoom()>=o.minZoom);ok?layer.addTo(map):map.removeLayer(layer);};
+    cb.onchange=show;if(o.minZoom)minZoomLayers.push(show);
+    const rg=r.querySelector('input[type=range]');if(rg)rg.oninput=()=>layer.setOpacity(rg.value/100);
+    r.querySelector('.ib').onclick=e=>{e.preventDefault();e.currentTarget.classList.toggle('on');r.querySelector('.src').classList.toggle('on');};
+    if(o.on)show();body.appendChild(r);});
+  if(!g.base)d.querySelector('.cnt').textContent=g.items.length+' couches';
+  G.appendChild(d);});
+map.on('zoomend',()=>minZoomLayers.forEach(f=>f()));
+
+// ---------- embed / figure mode: index.html?embed&b=0&on=site,streams&t=Titre ----------
+const Q=new URLSearchParams(location.search);
+if(Q.has('embed')){
+  document.getElementById('app').style.gridTemplateColumns='1fr';document.querySelector('aside').style.display='none';document.getElementById('status').style.display='none';
+  document.body.classList.add('embed');
+  const KEY={site:V.site,bpts:V.bpts,hill,elev,slope,contours:V.contours,clabels:V.clabels,streams:V.streams,catch:V.catch,outlet:V.outlet,rivers:V.rivers,water:V.water,wrb:V.wrb,tex:V.tex,hg:V.hg,geol:V.geol,places:V.places,grandLome:V.grandLome,lome:V.lome,zio:V.zio,urban:V.urban,roads:V.roads,roadsLocal:V.roadsLocal,rail:V.rail,amen:V.amen};
+  const on=(Q.get('on')||'').split(',');
+  GROUPS.forEach(g=>(g.items||[]).forEach(([n,l,o])=>{map.removeLayer(l);o.embedOn=false;}));
+  minZoomLayers.length=0;
+  const leg=[];
+  GROUPS.forEach(g=>(g.items||[]).forEach(([n,l,o])=>{const k=Object.keys(KEY).find(k=>KEY[k]===l);if(on.includes(k)){l.addTo(map);if(o.op!=null&&l.setOpacity)l.setOpacity(o.op);if(k!=='clabels'&&k!=='hill')leg.push(`<div class="lyr" style="padding:2px 0">${o.sw||''}<span>${n}</span></div>${o.leg||''}`);}}));
+  if(Q.has('b')){map.removeLayer(curBase);curBase=Object.values(bases)[+Q.get('b')].addTo(map);}
+  const c=L.control({position:'bottomleft'});c.onAdd=()=>{const d=L.DomUtil.create('div');d.style.cssText='background:rgba(255,255,255,.93);padding:8px 10px;border-radius:6px;border:1px solid #ccc;font-size:12px;max-width:300px';
+    d.innerHTML=(Q.get('t')?`<div style="font-weight:700;font-size:14px;margin-bottom:4px">${Q.get('t')}</div>`:'')+leg.join('');return d;};c.addTo(map);
+  const n=L.control({position:'topright'});n.onAdd=()=>{const d=L.DomUtil.create('div');d.style.cssText='background:#fff;border:1px solid #ccc;border-radius:6px;padding:4px 8px;font:700 14px Arial;text-align:center';d.innerHTML='▲<br>N';return d;};n.addTo(map);
+  document.querySelectorAll('.leaflet-control-zoom').forEach(e=>e.style.display='none');
+  setTimeout(()=>{map.invalidateSize();const h=location.hash.match(/^#(\d+)\/([\d.-]+)\/([\d.-]+)/);if(h)map.setView([+h[2],+h[3]],+h[1],{animate:false});if(Q.has('fit')){const b=Q.get('fit').split(',').map(Number);map.fitBounds([[b[0],b[1]],[b[2],b[3]]]);}},300);
+}
+V.site.eachLayer(g=>g.bringToFront&&g.bringToFront());
+
+function labelVis(){const z=map.getZoom();
+  V.places.eachLayer(m=>{const p=m.feature.properties.place;const show=p==='city'||p==='town'?true:(p==='village'||p==='suburb')?z>=12:z>=14;show?m.openTooltip():m.closeTooltip();});
+  V.bpts.eachLayer(m=>z>=14?m.openTooltip():m.closeTooltip());}
+map.on('zoomend',labelVis);setTimeout(labelVis,50);
+
+// ---------- site facts ----------
+const sc=[['#1a9850','0–2 %',698.13,59.3],['#a6d96a','2–5 %',455.49,38.7],['#fee08b','5–10 %',22.59,1.9],['#f46d43','10–15 %',1.17,0.1],['#a50026','> 15 %',0.09,0.0]];
+document.getElementById('slopeTable').innerHTML='<table>'+sc.map(([c,l,ha,p])=>`<tr><td>${sw(c)} ${l}<div class="bar"><i style="width:${p}%;background:${c}"></i></div></td><td>${fr(ha)} ha · ${fr(p)} %</td></tr>`).join('')+'</table>';
+const F=FACTS;
+document.getElementById('hydroTable').innerHTML=[
+ ['Longueur d\'axes d\'écoulement dans le site',fr(F.streams_in_site.len_km)+' km'],
+ ['Talweg principal dans le site','ordre 4 · jusqu’à 29 km²'],['Cours d’eau à l’angle nord-est','ordre 5 · ≈ 186 km²'],
+ ['Point bas du site (exutoire)',fr(F.catchment.outlet_elev)+' m'],
+ ['Bassin versant du point bas',fr(F.catchment.area_km2)+' km²'],
+ ['Part du site drainée vers ce point',fr(F.catchment.site_share_in_catch_pct)+' %'],
+ ['Altitudes dans ce bassin',fr(F.catchment.elev_min)+' – '+fr(F.catchment.elev_max)+' m']].map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('');
+const wrbTxt=Object.entries(F.soil_wrb_site_ha).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`${k} ${fr(v,0)} ha`).join(', ');
+document.getElementById('soilTable').innerHTML=[
+ ['Sols dominants (SoilGrids)',wrbTxt],
+ ['Texture 15–30 cm','Limon argilo-sableux'],
+ ['Argile / sable / limon (moy.)',fr(F.soil_texture_site.clay_mean,0)+' / '+fr(F.soil_texture_site.sand_mean,0)+' / '+fr(F.soil_texture_site.silt_mean,0)+' %'],
+ ['Milieu hydrogéologique (BGS)','Roches sédimentaires consolidées (bassin côtier)'],
+ ['Géologie (CGMW 1:10 M)','Formations sédimentaires récentes']].map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('');
+const prox=[
+ ['Route tertiaire (Dalavé–Kpomé)','traverse le site'],['Voie ferrée de fret (Togo Rail / WACEM)','traverse le site'],
+ ['Zone industrielle : Diamond Cement Togo','0,6 km'],['Zone résidentielle cartographiée la plus proche','1,1 km'],
+ ['Route Lomé–Vogan (secondaire)','2,8 km'],['Cours d\'eau OSM le plus proche','3,0 km'],['Voie ferrée SNPT (phosphates)','3,1 km'],
+ ['Améblevé (village)','3,7 km'],['Ezor (village)','4,6 km'],['Dalavé (village)','5,8 km'],['Hové (quartier)','6,2 km'],
+ ['N1 Lomé–Cinkassé (nationale)','8,4 km'],['Tsévié (ville, chef-lieu du Zio)','11,1 km'],
+ ['Grand Lomé (limite approx.)',fr(F.admin.dist_grand_lome_km)+' km'],['Commune de Lomé (historique)',fr(F.admin.dist_lome_osm_km)+' km']];
+document.getElementById('proxTable').innerHTML=prox.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('');
+const SRC=[
+ ['Limite et bornes','Plan de délimitation du site (KML), coordonnées UTM 31N et WGS 84 calculées dans QGIS'],
+ ['Altitudes, pentes, courbes','Copernicus DEM GLO-30 (© DLR e.V. 2010-2014 et © Airbus Defence and Space GmbH 2014-2018, fourni par l\'ESA dans le cadre du programme Copernicus). Tuile COG N06 E001, AWS Open Data'],
+ ['Réseau d\'écoulement, bassin versant','Calculés à partir du GLO-30 avec GRASS GIS 8.5 (r.watershed, r.stream.extract, r.water.outlet) dans QGIS'],
+ ['Sols, texture','SoilGrids 2.0, ISRIC – World Soil Information (CC BY 4.0), maps.isric.org (WCS)'],
+ ['Hydrogéologie','British Geological Survey, Africa Groundwater Atlas (2012), map.bgs.ac.uk'],
+ ['Géologie','Carte géologique de l\'Afrique 1:10 M, CGMW-BRGM 2016 (Thiéblemont éd.), via Macrostrat (CC BY 4.0)'],
+ ['Routes, voies ferrées, localités, eaux, occupation urbaine','© contributeurs OpenStreetMap (ODbL), extraits par l\'API Overpass, déc. 2026'],
+ ['Commune de Lomé','OpenStreetMap, relation 6607308'],
+ ['Grand Lomé, préfecture du Zio','geoBoundaries v6 – TGO ADM2 (2017, source OSM), CC BY-SA 2.0'],
+ ['Fonds de carte','Esri (gris clair, rues, World Imagery), OpenTopoMap (CC BY-SA), Google (imagerie satellite, diffusion en direct)']];
+document.getElementById('srcTable').innerHTML=SRC.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('');
+
+// ---------- elevation / slope probe ----------
+function sample(g,ll){const p=L.CRS.EPSG3857.project(ll);const c=Math.floor((p.x-g.xllcorner)/g.cellsize);const rb=Math.floor((p.y-g.yllcorner)/g.cellsize);
+  if(c<0||c>=g.ncols||rb<0||rb>=g.nrows)return null;const r=g.nrows-1-rb;const v=g.values[r*g.ncols+c];return (g.nodata_value!==undefined&&v===g.nodata_value)?null:v;}
+const st=document.getElementById('status');
+map.on('mousemove',e=>{const z=sample(GRIDS.dem,e.latlng),s=sample(GRIDS.slope,e.latlng);
+  st.textContent=`${fr(e.latlng.lat,5)}° N  ${fr(e.latlng.lng,5)}° E`+(z!=null?`  ·  altitude ${fr(z)} m`:'')+(s!=null?`  ·  pente ${fr(s)} %`:'');});
+let drawing=false;
+map.on('click',e=>{if(drawing)return;const z=sample(GRIDS.dem,e.latlng),s=sample(GRIDS.slope,e.latlng);if(z==null)return;
+  L.popup().setLatLng(e.latlng).setContent(popup('Relief en ce point',[['Altitude (MNT)',fr(z)+' m  (± quelques m)'],['Pente',s!=null?fr(s)+' %':'–'],['Lat / Lon',e.latlng.lat.toFixed(6)+', '+e.latlng.lng.toFixed(6)]])).openOn(map);});
+
+// ---------- sketch zones ----------
+const CATS={'Habitat':'#e9a23b','Centralité / mixte':'#d1495b','Équipement public':'#8e44ad','Espace vert / parc':'#43aa8b','Agriculture urbaine':'#90be6d','Eau / rétention':'#277da1','Conservation / zone tampon':'#2d6a4f','Infrastructures / réseaux':'#6c757d','Activités / industrie':'#7b5e57','Autre':'#adb5bd'};
+const OLD={'Housing':'Habitat','Mixed-use / centre':'Centralité / mixte','Public facility':'Équipement public','Green space / park':'Espace vert / parc','Urban agriculture':'Agriculture urbaine','Water / retention':'Eau / rétention','Conservation / buffer':'Conservation / zone tampon','Infrastructure / utilities':'Infrastructures / réseaux','Economic / industrial':'Activités / industrie','Other':'Autre'};
+const mCat=document.getElementById('mCat');Object.keys(CATS).forEach(k=>mCat.add(new Option(k,k)));
+const zones=new L.FeatureGroup().addTo(map);
+const styleZone=l=>{const c=CATS[l.props.cat]||'#adb5bd';if(l.setStyle)l.setStyle({color:c,weight:2.5,fillColor:c,fillOpacity:.35});};
+const measure=l=>{if(l instanceof L.Polygon)return L.GeometryUtil.geodesicArea(l.getLatLngs()[0])/1e4;if(l instanceof L.Polyline){let d=0;const p=l.getLatLngs();for(let i=1;i<p.length;i++)d+=p[i-1].distanceTo(p[i]);return d;}return null;};
+const fmt=l=>{const v=measure(l);if(v==null)return'point';return (l instanceof L.Polygon)?fr(v)+' ha':(v>=1000?fr(v/1000,2)+' km':fr(v,0)+' m');};
+function bindZone(l){styleZone(l);l.on('click',ev=>{L.DomEvent.stop(ev);openModal(l);});l.bindTooltip(()=>`<b>${l.props.name||l.props.cat}</b><br>${l.props.cat} · ${fmt(l)}`,{sticky:true});}
+function save(){const fc=zones.toGeoJSON();let i=0;zones.eachLayer(l=>{fc.features[i++].properties=Object.assign({},l.props,{mesure:fmt(l)});});localStorage.setItem('kpome_zones',JSON.stringify(fc));renderList();return fc;}
+function renderList(){const el=document.getElementById('zones');el.innerHTML='';const tot={};
+  zones.eachLayer(l=>{const d=document.createElement('div');d.className='z';d.innerHTML=`${sw(CATS[l.props.cat]||'#adb5bd')}<div><b>${l.props.name||l.props.cat}</b><div class="muted">${l.props.cat}</div></div><span class="a">${fmt(l)}</span>`;
+    d.onclick=()=>{l.getBounds?map.fitBounds(l.getBounds(),{maxZoom:16}):map.setView(l.getLatLng(),16);};el.appendChild(d);
+    if(l instanceof L.Polygon)tot[l.props.cat]=(tot[l.props.cat]||0)+measure(l);});
+  const t=Object.entries(tot);document.getElementById('zoneSum').innerHTML=t.length?'<table>'+t.map(([k,v])=>`<tr><td>${sw(CATS[k])} ${k}</td><td>${fr(v)} ha · ${fr(v/1177*100)} %</td></tr>`).join('')+'</table>':'Aucune zone pour l\'instant.';}
+let editing=null;
+function openModal(l){editing=l;mCat.value=l.props.cat;document.getElementById('mName').value=l.props.name||'';document.getElementById('mNote').value=l.props.note||'';document.getElementById('modal').style.display='flex';}
+document.getElementById('mOk').onclick=()=>{editing.props={cat:mCat.value,name:document.getElementById('mName').value,note:document.getElementById('mNote').value};styleZone(editing);document.getElementById('modal').style.display='none';save();};
+document.getElementById('mDel').onclick=()=>{zones.removeLayer(editing);document.getElementById('modal').style.display='none';save();};
+map.addControl(new L.Control.Draw({position:'topright',edit:{featureGroup:zones},
+  draw:{polygon:{allowIntersection:false,showArea:true,metric:['ha','m'],shapeOptions:{color:'#1f6f4a'}},rectangle:{showArea:true,metric:true,shapeOptions:{color:'#1f6f4a'}},polyline:{metric:true,shapeOptions:{color:'#1f6f4a'}},marker:true,circle:false,circlemarker:false}}));
+map.on(L.Draw.Event.DRAWSTART,()=>drawing=true);map.on(L.Draw.Event.DRAWSTOP,()=>setTimeout(()=>drawing=false,50));
+map.on(L.Draw.Event.CREATED,e=>{const l=e.layer;l.props={cat:'Habitat',name:'',note:''};zones.addLayer(l);bindZone(l);openModal(l);save();});
+map.on(L.Draw.Event.EDITED+' '+L.Draw.Event.DELETED,save);
+function loadFC(fc){L.geoJSON(fc,{onEachFeature:(f,l)=>{const c=f.properties.cat;l.props={cat:CATS[c]?c:(OLD[c]||'Autre'),name:f.properties.name||'',note:f.properties.note||''};zones.addLayer(l);bindZone(l);}});save();}
+try{const s=localStorage.getItem('kpome_zones');if(s)loadFC(JSON.parse(s));else renderList();}catch(e){renderList();}
+document.getElementById('exp').onclick=()=>{const fc=save();const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(fc,null,1)],{type:'application/geo+json'}));a.download='kpome_dalave_zones.geojson';a.click();};
+document.getElementById('imp').onclick=()=>document.getElementById('impf').click();
+document.getElementById('impf').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>loadFC(JSON.parse(t)));};
+document.getElementById('clr').onclick=()=>{if(zones.getLayers().length&&window.confirm('Supprimer toutes les zones esquissées ?')){zones.clearLayers();save();}};
+
+// ---------- tabs ----------
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button,.tab').forEach(x=>x.classList.remove('on'));b.classList.add('on');document.getElementById(b.dataset.t).classList.add('on');});
+// view in URL hash (#zoom/lat/lon) so a view can be shared
+const hm=location.hash.match(/^#(\d+)\/([\d.-]+)\/([\d.-]+)/);
+if(hm)map.setView([+hm[2],+hm[3]],+hm[1]);else map.fitBounds(L.geoJSON(GEO.site).getBounds().pad(0.6));
+map.on('moveend',()=>{const c=map.getCenter();history.replaceState(null,'',`#${map.getZoom()}/${c.lat.toFixed(5)}/${c.lng.toFixed(5)}`);});
+</script>
+</body>
+</html>
