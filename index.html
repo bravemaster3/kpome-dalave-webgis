@@ -77,16 +77,57 @@
   #modal .box{background:#fff;border-radius:10px;padding:18px;width:320px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
   #modal label{display:block;font-size:12px;color:var(--muted);margin:10px 0 4px}
   #modal select,#modal input,#modal textarea{width:100%;font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:6px}
-  .embed .leaflet-draw,.embed .leaflet-control-zoom{display:none}
-  @media (max-width:800px){#app{grid-template-columns:1fr;grid-template-rows:45vh 55vh}aside{order:2}}
+  .embed .leaflet-draw,.embed .leaflet-control-zoom,.embed .leaflet-control-layers,.embed .tool-ctl,.embed #menuBtn{display:none!important}
+  /* group header: on/off switch + zoom */
+  details.grp>summary .gcb{margin:0;width:16px;height:16px;accent-color:var(--accent)}
+  .zb{border:1px solid var(--line);background:#fff;border-radius:6px;min-width:24px;height:22px;padding:0 4px;cursor:pointer;color:var(--muted);flex:none;display:inline-flex;align-items:center;justify-content:center}
+  .zb:hover{border-color:var(--accent);color:var(--accent)}
+  .zb svg{width:13px;height:13px}
+  /* map tools (measure, geolocation) */
+  .tool-ctl{background:#fff;border-radius:6px;box-shadow:0 1px 5px rgba(0,0,0,.35);overflow:hidden}
+  .tool-ctl button{display:flex;align-items:center;justify-content:center;width:36px;height:36px;border:0;border-bottom:1px solid #ddd;background:#fff;cursor:pointer;color:#333;padding:0}
+  .tool-ctl button:last-child{border-bottom:0}
+  .tool-ctl button svg{width:19px;height:19px}
+  .tool-ctl button.on{background:var(--accent);color:#fff}
+  #measBox{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:900;background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:0 2px 10px rgba(0,0,0,.2);padding:8px 10px;font-size:13px;display:none;max-width:92%;text-align:center}
+  #measBox .btns{justify-content:center;margin:6px 0 0}
+  .mlab{background:#fff;border:1px solid #1f6f4a;border-radius:4px;padding:2px 6px;font:600 12px "Segoe UI",Arial,sans-serif;color:#1f4d36;white-space:nowrap}
+  .mlab:before{display:none}
+  .leaflet-control-layers-expanded{font-size:13px;max-height:70vh;overflow:auto}
+  .leaflet-control-layers-base label{padding:3px 0}
+  .leaflet-control-layers-toggle{width:36px!important;height:36px!important}
+  #menuBtn{display:none}
+  /* tablets & phones: map full screen, panel as a slide-in drawer */
+  @media (max-width:900px){
+    #app{grid-template-columns:1fr;height:100vh;height:100dvh}
+    aside{position:fixed;z-index:1500;top:0;left:0;bottom:0;width:min(400px,88vw);transform:translateX(-102%);transition:transform .25s ease;box-shadow:4px 0 20px rgba(0,0,0,.25)}
+    body.menu-open aside{transform:none}
+    #scrim{display:none;position:fixed;inset:0;background:rgba(0,0,0,.3);z-index:1400}
+    body.menu-open #scrim{display:block}
+    #menuBtn{display:flex;align-items:center;gap:6px;position:absolute;z-index:1000;top:10px;left:56px;background:#fff;border:0;border-radius:6px;box-shadow:0 1px 5px rgba(0,0,0,.35);padding:0 12px;height:36px;font:600 14px "Segoe UI",Arial,sans-serif;color:var(--ink)}
+    #status{font-size:11px;bottom:24px;max-width:94%;white-space:normal;text-align:center}
+    #measBox{top:auto;bottom:24px;width:94%;z-index:1001}
+    .lyr{padding:7px 0}
+    .lyr input[type=checkbox]{width:18px;height:18px}
+    .ib{width:26px;height:26px;line-height:24px}
+    .zb{min-width:30px;height:28px}
+    nav button{padding:13px 4px;font-size:14px}
+    details.grp>summary{padding:11px 10px}
+    .btn{padding:9px 12px}
+    .leaflet-touch .leaflet-bar a{width:36px;height:36px;line-height:36px}
+    .leaflet-draw-toolbar a{width:36px!important;height:36px!important}
+  }
+  #closeMenu{display:none;margin-left:auto;border:0;background:none;font-size:22px;line-height:1;cursor:pointer;color:var(--muted);padding:0 4px}
+  @media (max-width:900px){#closeMenu{display:block}header{display:flex;align-items:flex-start;gap:8px}}
 </style>
 </head>
 <body>
 <div id="app">
   <aside>
     <header>
-      <h1>Kpomé-Dalavé Green City</h1>
-      <p>WebGIS de caractérisation du site · 1 177 ha · Préfecture du Zio, Région Maritime, Togo</p>
+      <div><h1>Kpomé-Dalavé Green City</h1>
+      <p>WebGIS de caractérisation du site · 1 177 ha · Préfecture du Zio, Région Maritime, Togo</p></div>
+      <button id="closeMenu" aria-label="Fermer le panneau">×</button>
     </header>
     <nav>
       <button data-t="t-layers" class="on">Couches</button>
@@ -97,7 +138,7 @@
 
     <section id="t-layers" class="tab on">
       <div id="groups"></div>
-      <p class="muted" style="margin-top:12px">Cliquez sur la carte pour connaître l'altitude et la pente (dans un rayon d'environ 5 km autour du site). Cliquez sur un objet pour ses attributs. Le bouton <b>i</b> indique la source et la méthode de chaque couche.</p>
+      <p class="muted" style="margin-top:12px">La case d'un groupe allume ou éteint toutes ses couches. Le bouton <b>⤢</b> zoome sur la couche ou le groupe, et le bouton <b>i</b> indique la source et la méthode. Le fond de carte se choisit avec l'icône des couches, en haut à droite de la carte. Les outils à gauche de la carte permettent de mesurer une distance ou une surface et d'afficher votre position (GPS du téléphone). Touchez la carte pour connaître l'altitude et la pente (dans un rayon d'environ 5 km autour du site).</p>
     </section>
 
     <section id="t-site" class="tab">
@@ -116,7 +157,14 @@
 
       <h2>Hydrologie (calculée à partir du MNT)</h2>
       <table id="hydroTable"></table>
-      <div class="key">Un talweg principal (ordre de Strahler 4, environ 4,6 km dans le site, jusqu'à 29 km² de bassin amont) traverse le site d'ouest en est jusqu'au point bas. Un cours d'eau plus important (ordre 5, environ 186 km² de bassin amont) passe à l'angle nord-est. Ces axes correspondent probablement à la <i>Rivière Akpatoé</i> du plan de délimitation et à ses affluents. Ils sont à réserver comme corridors verts et bleus : pas de construction, rétention possible.</div>
+      <div class="key">Un talweg principal (ordre de Strahler 4, environ 4,6 km dans le site, jusqu'à 29 km² de bassin amont) traverse le site d'ouest en est. Il quitte le site en limite, près de B6 (<b>exutoire A</b>). Un cours d'eau plus important (ordre 5, environ 400 km² de bassin amont) longe l'angle nord-est, à B4. Ces axes correspondent probablement à la <i>Rivière Akpatoé</i> du plan de délimitation et à ses affluents. Ils sont à réserver comme corridors verts et bleus : pas de construction, rétention possible.</div>
+      <div class="key"><b>Où va l'eau du site ?</b> Le site se partage en trois parties :
+        <ul style="margin:4px 0 0 16px;padding:0">
+          <li>68 % (802 ha) s'écoulent vers l'exutoire A, en limite du site ;</li>
+          <li>20 % (240 ha), surtout la frange nord, rejoignent le cours d'eau du nord-est. Les deux écoulements se réunissent 3,9 km en aval, à l'<b>exutoire B</b>, qui draine ainsi 88,5 % du site ;</li>
+          <li>11,5 % (136 ha), la pointe sud-ouest autour de B10, descendent vers une autre vallée, au sud (<b>exutoire C</b>).</li>
+        </ul>
+        Ces deux réseaux ne se rejoignent que dans le lac Togo, environ 19 km en aval. Le « bassin d'ensemble » réunit les bassins B et C : il couvre 100 % du site.</div>
 
       <h2>Sols et géologie (cartes régionales)</h2>
       <table id="soilTable"></table>
@@ -146,17 +194,20 @@
       <h2>Sources des données</h2>
       <table class="src-t" id="srcTable"></table>
       <h2>Traitements (QGIS 3.34 + GRASS 8.5)</h2>
-      <p class="muted">Le MNT est reprojeté en WGS 84 / UTM 31N (EPSG:32631) à 30 m. QGIS a servi pour l'ombrage multidirectionnel, les pentes en %, les courbes de niveau tous les 2 m, les statistiques zonales et les distances. GRASS <i>r.watershed</i> (écoulement D8, algorithme A* sans remplissage préalable) a calculé les directions et l'accumulation de l'écoulement. GRASS <i>r.stream.extract</i> a tracé le réseau, avec un seuil de 300 cellules (0,27 km²). L'ordre de Strahler et la surface du bassin amont de chaque tronçon ont été calculés par script à partir de ce réseau. GRASS <i>r.water.outlet</i> a délimité le bassin versant à partir du point le plus bas du site. Les couches web sont affichées en Web Mercator.</p>
+      <p class="muted">Le MNT est reprojeté en WGS 84 / UTM 31N (EPSG:32631) à 30 m. QGIS a servi pour l'ombrage multidirectionnel (exagération verticale ×5), les pentes en %, les courbes de niveau tous les 2 m, les statistiques zonales et les distances. Pour l'hydrologie, le MNT couvre 6,10–7,20° N et 1,03–1,60° E, de façon à contenir en entier les bassins amont. GRASS <i>r.watershed</i> (écoulement D8, algorithme A* sans remplissage préalable) a calculé les directions et l'accumulation de l'écoulement. GRASS <i>r.stream.extract</i> a tracé le réseau, avec un seuil de 300 cellules (0,27 km²). L'ordre de Strahler et la surface du bassin amont de chaque tronçon ont été calculés par script à partir de ce réseau. Pour placer les exutoires, un script a suivi la direction d'écoulement depuis chaque cellule du site jusqu'à la sortie du site, puis vers l'aval jusqu'à la réunion des écoulements. GRASS <i>r.water.outlet</i> a ensuite délimité le bassin versant de chaque exutoire. Les couches web sont affichées en Web Mercator.</p>
       <h2>Limites</h2>
       <p class="muted">Le MNT décrit la surface : canopée et bâtiments compris. Sur un terrain très plat, le réseau dérivé du MNT peut s'écarter de plusieurs dizaines de mètres du lit réel. Les ponceaux sous les routes et la voie ferrée ne sont pas représentés. La couverture OpenStreetMap est incomplète en zone rurale. La limite « Grand Lomé » est une approximation : elle réunit la préfecture du Golfe (avant son découpage en 2011) et la commune de Lomé, d'après geoBoundaries 2017. Le District Autonome du Grand Lomé couvre officiellement les préfectures du Golfe et d'Agoè-Nyivé.</p>
       <p class="muted">Cette application fonctionne hors ligne. Seuls les fonds de carte (Esri, OpenTopoMap, Google) nécessitent Internet.</p>
     </section>
   </aside>
-  <div style="position:relative">
+  <div style="position:relative;min-height:0">
     <div id="map"></div>
+    <button id="menuBtn" aria-label="Ouvrir le panneau"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>Couches</button>
+    <div id="measBox"></div>
     <div id="status">Déplacez le curseur sur la carte</div>
   </div>
 </div>
+<div id="scrim"></div>
 
 <div id="modal"><div class="box">
   <div style="font-weight:600">Détails de la zone</div>
@@ -199,21 +250,21 @@ map.getPane('lab').style.pointerEvents='none';
 L.control.scale({imperial:false}).addTo(map);
 
 // ---------- base maps ----------
-const SITEBOX=L.latLngBounds([[6.285,1.225],[6.445,1.395]]);
+const SITEBOX=L.latLngBounds([[6.17,1.18],[6.47,1.56]]); // site + Lac Togo
 const esriGrey=()=>L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}',{maxZoom:16,maxNativeZoom:16,attribution:'Fond © Esri, HERE, Garmin, © contributeurs OpenStreetMap'});
 const bases={
   'Gris clair (Esri)':esriGrey(),
   'Rues (Esri)':L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Fond © Esri, HERE, Garmin, © contributeurs OpenStreetMap'}),
   'Topographique (OpenTopoMap)':L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png',{maxZoom:17,attribution:'© contributeurs OpenStreetMap, SRTM | © OpenTopoMap (CC-BY-SA)'}),
   'Satellite (Esri World Imagery)':L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Imagerie © Esri, Maxar, Earthstar Geographics'}),
-  'Satellite Google (zone du site)':L.layerGroup([esriGrey(),L.tileLayer('https://mt{s}.google.com/vt/lyrs=s&x={x}&y={y}&z={z}',{subdomains:'0123',maxZoom:20,bounds:SITEBOX,attribution:'Imagerie © Google'})]),
+  'Satellite Google (site et lac Togo)':L.layerGroup([esriGrey(),L.tileLayer('https://mt{s}.google.com/vt/lyrs=s&x={x}&y={y}&z={z}',{subdomains:'0123',maxZoom:20,bounds:SITEBOX,attribution:'Imagerie © Google'})]),
   'Aucun (hors ligne)':L.layerGroup()
 };
 let curBase=bases['Gris clair (Esri)'].addTo(map);
 
 // ---------- raster overlays (rendered in QGIS, EPSG:3857 PNG) ----------
 const RB=[[6.110095135797722,1.06],[6.54,1.4901133580364267]];
-const hill=L.imageOverlay('img/hillshade.png',RB,{pane:'hill',opacity:.55});
+const hill=L.imageOverlay('img/hillshade.png',RB,{pane:'hill',opacity:.6});
 const elev=L.imageOverlay('img/elevation.png',RB,{pane:'terrain',opacity:.55});
 const slope=L.imageOverlay('img/slope.png',RB,{pane:'slope',opacity:.75});
 
@@ -248,10 +299,15 @@ V.clabels=L.layerGroup(GEO.contours_etiquettes.features.map(f=>{const [x,y]=f.ge
 const ordW=o=>[0,.7,1.1,1.6,2.2,3,3.8,4.6][o]||1;
 V.streams=L.geoJSON(GEO.reseau_hydro,{pane:'hydro',style:f=>({color:f.properties.strahler>=4?'#08519c':'#3182bd',weight:ordW(f.properties.strahler),opacity:.9}),
   onEachFeature:(f,l)=>l.bindPopup(popup('Écoulement dérivé du MNT',[['Ordre de Strahler',f.properties.strahler],['Bassin amont',fr(f.properties.bv_km2,2)+' km²'],['Méthode','GRASS r.stream.extract (seuil 0,27 km²)']]))});
-V.catch=L.geoJSON(GEO.bassin_versant,{pane:'zones',style:{color:'#6a3d9a',weight:2.4,dashArray:'6 4',fillColor:'#6a3d9a',fillOpacity:.08},
-  onEachFeature:(f,l)=>l.bindPopup(popup('Bassin versant du point bas du site',[['Surface',fr(FACTS.catchment.area_km2,1)+' km²'],['Altitudes',fr(FACTS.catchment.elev_min)+' – '+fr(FACTS.catchment.elev_max)+' m'],['Part du site incluse',fr(FACTS.catchment.site_share_in_catch_pct)+' %'],['Exutoire','point bas du site ('+fr(FACTS.catchment.outlet_elev)+' m)']]))});
-V.outlet=L.geoJSON(GEO.exutoire,{pane:'hydro',pointToLayer:(f,ll)=>{const m=L.circleMarker(ll,{radius:7,color:'#fff',weight:2,fillColor:'#6a3d9a',fillOpacity:1});
-  m.bindTooltip('Point bas · exutoire',{permanent:true,direction:'right',offset:[8,0],className:'lbl'});m.bindPopup(popup('Point bas du site (exutoire)',[['Altitude MNT',fr(f.properties.altitude_m)+' m'],['UTM 31N','315 528 / 703 587']]));return m;}});
+const BVS={A:{c:'#6a3d9a',w:2.6,d:'6 4',fo:.10},B:{c:'#08306b',w:2.4,d:'10 5',fo:.04},C:{c:'#1b9e77',w:2.6,d:'6 4',fo:.12},E:{c:'#111',w:2.2,d:'2 5',fo:0}};
+const BF=FACTS.bassins;
+const bvLayer=id=>L.geoJSON({type:'FeatureCollection',features:GEO.bassins.features.filter(f=>f.properties.id===id)},{pane:'zones',style:()=>{const s=BVS[id];return {color:s.c,weight:s.w,dashArray:s.d,fillColor:s.c,fillOpacity:s.fo};},
+  onEachFeature:(f,l)=>{const p=f.properties,k=id==='E'?'ensemble':id;l.bindPopup(popup(p.nom,[['Surface',fr(p.surf_km2,id==='C'?2:1)+' km²'],['Part du site drainée',fr(p.part_site_pct)+' %'+(BF[k].site_ha?' ('+fr(BF[k].site_ha,0)+' ha)':'')],['Altitudes',fr(p.alt_min)+' – '+fr(p.alt_max)+' m'],['Méthode','GRASS r.water.outlet sur les directions d\'écoulement (MNT 30 m)']]));}});
+V.bvA=bvLayer('A');V.bvB=bvLayer('B');V.bvC=bvLayer('C');V.bvE=bvLayer('E');
+V.outlet=L.geoJSON(GEO.exutoires,{pane:'hydro',pointToLayer:(f,ll)=>{const id=f.properties.id;const m=L.circleMarker(ll,{radius:7,color:'#fff',weight:2,fillColor:BVS[id].c,fillOpacity:1});
+  m.bindTooltip('Exutoire '+id,{permanent:true,direction:'right',offset:[8,0],className:'lbl'});
+  const txt={A:'Point où le talweg principal quitte le site (sur la limite, près de B6).',B:'Confluence avec le cours d\'eau du nord-est, 3,9 km en aval de A : 88,5 % du site s\'y écoule.',C:'Réunion des écoulements de la pointe sud-ouest du site (autour de B10), qui partent vers une autre vallée.'}[id];
+  m.bindPopup(popup(f.properties.nom,[['Description',txt],['Altitude MNT',fr(f.properties.altitude_m)+' m']]));return m;}});
 V.rivers=L.geoJSON(GEO.rivers,{pane:'ctx',style:f=>({color:'#1f78b4',weight:f.properties.waterway==='river'?2.6:1.3,opacity:.9,dashArray:'1 0'}),
   onEachFeature:(f,l)=>l.bindPopup(popup('Cours d\'eau (OSM)',[['Type',{river:'Rivière',stream:'Ruisseau',canal:'Canal',drain:'Drain',ditch:'Fossé'}[f.properties.waterway]||f.properties.waterway],['Nom',f.properties.name||'(sans nom)']]))});
 V.water=L.geoJSON(GEO.water_areas,{pane:'ctx',style:f=>f.properties.natural==='wetland'?{color:'#3a9e9e',weight:.6,fillColor:'#7fcdbb',fillOpacity:.35,dashArray:'2 2'}:{color:'#2b8cbe',weight:.6,fillColor:'#6baed6',fillOpacity:.6},
@@ -297,20 +353,22 @@ V.amen=L.geoJSON(GEO.amenities,{pane:'ctx',pointToLayer:(f,ll)=>L.circleMarker(l
 const OSM='© contributeurs OpenStreetMap (ODbL), extrait Overpass API, déc. 2026.';
 const COP='Copernicus DEM GLO-30 (ESA / Airbus, 2021), modèle numérique de surface à 30 m.';
 const GROUPS=[
- {t:'Fonds de carte',open:false,base:true},
  {t:'Site',open:true,items:[
   ['Limite du site',V.site,{on:true,sw:sw('#0b3d2c',1),src:'Plan de délimitation du site de Kpomé-Dalavé (KML fourni : export_utm_vers_wgs84.kml), 1 177 ha.'}],
   ['Bornes B1–B19',V.bpts,{on:true,sw:sw('#fff;border:2px solid #7a1f1f;border-radius:50%;width:12px'),src:'Bornes du plan de délimitation. Longitude et latitude calculées dans QGIS (UTM 31N → WGS 84, outil « Ajouter les champs X/Y »).'}]]},
  {t:'Relief (MNT 30 m)',open:true,items:[
-  ['Ombrage',hill,{on:true,op:.55,sw:sw('linear-gradient(90deg,#555,#eee)'),src:COP+' Ombrage multidirectionnel calculé dans QGIS (exagération ×3).'}],
+  ['Ombrage (relief exagéré ×5)',hill,{on:true,op:.6,sw:sw('linear-gradient(90deg,#555,#eee)'),src:COP+' Ombrage multidirectionnel calculé dans QGIS (GDAL hillshade), avec une exagération verticale ×5 pour mieux lire ce relief très doux.'}],
   ['Teinte altimétrique',elev,{on:true,op:.55,sw:sw('linear-gradient(90deg,#2c7bb6,#abdda4,#fee08b,#8c5132)'),leg:'<div class="ramp"></div><div class="ramp-l"><span>0</span><span>15</span><span>40</span><span>85</span><span>125 m</span></div>',src:COP+' Rampe de couleurs (QGIS, « Relief coloré »).'}],
   ['Classes de pente',slope,{op:.75,sw:sw('linear-gradient(90deg,#1a9850,#a6d96a,#fee08b,#f46d43,#a50026)'),leg:legend([['#1a9850','0–2 % plat'],['#a6d96a','2–5 % faible'],['#fee08b','5–10 % modérée'],['#f46d43','10–15 % forte'],['#a50026','> 15 % très forte']]),src:COP+' Pente en % (QGIS), reclassée en 5 classes.'}],
   ['Courbes de niveau (2 m, maîtresses 10 m)',V.contours,{on:true,sw:sw('#6b4f2a',1),src:COP+' Courbes de niveau calculées par GDAL (QGIS) tous les 2 m. Les courbes maîtresses (tous les 10 m) sont épaissies.'}],
   ['Cotes des courbes maîtresses',V.clabels,{on:true,minZoom:14,sw:'<span class="sw" style="border:0;font:600 10px/12px Arial;color:#4b3a1e">20</span>',src:'Étiquettes placées le long des courbes maîtresses, une tous les 1,8 km environ. Elles s\'affichent à partir du zoom 14.'}]]},
  {t:'Hydrologie',open:true,items:[
   ['Réseau d\'écoulement dérivé du MNT',V.streams,{on:true,sw:sw('#08519c',1),leg:legend([['#3182bd','Ordre 1–3 (petits talwegs)',1],['#08519c','Ordre 4–7 (axes principaux)',1]]),src:COP+' GRASS r.watershed (accumulation de l\'écoulement) puis r.stream.extract (seuil 300 cellules, soit 0,27 km²). Ordre de Strahler et bassin amont calculés par script. Le tracé reste théorique et doit être vérifié sur le terrain.'}],
-  ['Bassin versant du point bas',V.catch,{on:true,sw:sw('#6a3d9a',1),src:'GRASS r.water.outlet sur les directions d\'écoulement (r.watershed), exutoire placé au point le plus bas du site (5,0 m).'}],
-  ['Point bas (exutoire)',V.outlet,{on:true,sw:sw('#6a3d9a;border-radius:50%;width:12px'),src:'Cellule d\'altitude minimale du MNT à l\'intérieur de la limite (QGIS : découpage du MNT par la limite).'}],
+  ['Exutoires A, B, C',V.outlet,{on:true,sw:sw('#6a3d9a;border-radius:50%;width:12px'),src:'Un script a suivi, cellule par cellule, la direction d\'écoulement de GRASS r.watershed depuis chaque cellule du site. <b>A</b> : point où le talweg principal franchit la limite (68 % du site). <b>B</b> : premier point en aval où ce talweg rejoint le cours d\'eau du nord-est (88,5 % du site). <b>C</b> : réunion des écoulements de la pointe sud-ouest (11,5 % du site). Ces deux réseaux ne se rejoignent que dans le lac Togo, environ 19 km en aval.'}],
+  ['Bassin A : exutoire en limite du site',V.bvA,{on:true,sw:sw('#6a3d9a',1),src:'GRASS r.water.outlet à l\'exutoire A, sur la limite du site, là où le talweg principal en sort. '+fr(BF.A.area_km2,1)+' km², dont 28 % dans le site. L\'ancien « point bas » (5,0 m) était une cellule du MNT située à environ 150 m à l\'intérieur. Comme le MNT est un modèle de surface, le point le plus bas n\'est pas toujours là où le cours d\'eau franchit la limite.'}],
+  ['Bassin B : exutoire aval (3,9 km)',V.bvB,{on:true,sw:sw('#08306b',1),src:'GRASS r.water.outlet à l\'exutoire B, à la confluence avec le cours d\'eau du nord-est. '+fr(BF.B.area_km2,0)+' km², car il comprend tout le bassin amont de ce cours d\'eau. Il draine 88,5 % du site.'}],
+  ['Bassin C : exutoire sud-ouest',V.bvC,{on:true,sw:sw('#1b9e77',1),src:'GRASS r.water.outlet à l\'exutoire C. '+fr(BF.C.area_km2,2)+' km², dont 136 ha du site (pointe autour de B10). Ces eaux partent vers le sud par une autre vallée.'}],
+  ['Bassin d\'ensemble (B + C, 100 % du site)',V.bvE,{sw:sw('#111',1),src:'Réunion des bassins B et C, faite dans le script. C\'est le plus petit ensemble de bassins qui contient tout le site. Un exutoire unique n\'existe qu\'au lac Togo, avec un bassin de plus de 3 500 km² (Zio et Haho), inutile pour l\'assainissement du site.'}],
   ['Cours d\'eau cartographiés (OSM)',V.rivers,{sw:sw('#1f78b4',1),src:OSM+' Cours d\'eau incomplets : la Rivière Akpatoé n\'y figure pas.'}],
   ['Plans d\'eau et zones humides (OSM)',V.water,{on:true,sw:sw('#6baed6'),src:OSM}]]},
  {t:'Sols et géologie',open:false,items:[
@@ -331,30 +389,47 @@ const GROUPS=[
   ['Équipements proches',V.amen,{sw:sw('#cab2d6'),src:OSM}]]}
 ];
 const G=document.getElementById('groups');const minZoomLayers=[];
+const ZICON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>';
+// bounds of any layer type (GeoJSON, layer group, image overlay, markers)
+function layerBounds(l){if(l.getBounds){try{const b=l.getBounds();if(b.isValid())return b;}catch(e){}}
+  const b=L.latLngBounds([]);if(l.eachLayer)l.eachLayer(s=>{const sb=layerBounds(s);if(sb&&sb.isValid())b.extend(sb);});else if(l.getLatLng)b.extend(l.getLatLng());return b.isValid()?b:null;}
+const fitTo=b=>{if(!b)return;map.fitBounds(b,{padding:[20,20],maxZoom:16});if(window.innerWidth<=900)document.body.classList.remove('menu-open');};
 GROUPS.forEach(g=>{const d=document.createElement('details');d.className='grp';d.open=g.open;
-  d.innerHTML=`<summary>${g.t}<span class="cnt"></span></summary><div class="gbody"></div>`;const body=d.querySelector('.gbody');
-  if(g.base){Object.keys(bases).forEach((k,i)=>{const r=document.createElement('div');r.className='lyr';
-      r.innerHTML=`<label><input type="radio" name="bm" ${i===0?'checked':''}> ${k}</label>`;
-      r.querySelector('input').onchange=()=>{map.removeLayer(curBase);curBase=bases[k].addTo(map);};body.appendChild(r);});
-    const s=document.createElement('div');s.className='src on';s.style.marginLeft='0';s.innerHTML='Fonds en ligne (connexion Internet requise). L\'imagerie Google n\'est chargée que dans le cadre du site (≈ 19 × 18 km) : elle est diffusée en direct et n\'est ni stockée ni redistribuée.';body.appendChild(s);
-  } else g.items.forEach(([name,layer,o])=>{const r=document.createElement('div');
-    r.innerHTML=`<div class="lyr"><label><input type="checkbox" ${o.on?'checked':''}> ${o.sw||''}<span>${name}</span></label>${o.op!=null?`<input type="range" min="0" max="100" value="${o.op*100}">`:''}<button class="ib" title="Source et méthode">i</button></div>${o.leg||''}<div class="src">${o.src}</div>`;
-    const cb=r.querySelector('input[type=checkbox]');
+  d.innerHTML=`<summary><input type="checkbox" class="gcb" title="Afficher ou masquer tout le groupe"><span>${g.t}</span><span class="cnt"></span><button class="zb gz" title="Zoomer sur le groupe">${ZICON}</button></summary><div class="gbody"></div>`;const body=d.querySelector('.gbody');
+  const gcb=d.querySelector('.gcb');const cbs=[];
+  const sync=()=>{const n=cbs.filter(c=>c.checked).length;gcb.checked=n===cbs.length;gcb.indeterminate=n>0&&n<cbs.length;};
+  g.items.forEach(([name,layer,o])=>{const r=document.createElement('div');
+    r.innerHTML=`<div class="lyr"><label><input type="checkbox" ${o.on?'checked':''}> ${o.sw||''}<span>${name}</span></label>${o.op!=null?`<input type="range" min="0" max="100" value="${o.op*100}" aria-label="Transparence">`:''}<button class="zb" title="Zoomer sur la couche">${ZICON}</button><button class="ib" title="Source et méthode">i</button></div>${o.leg||''}<div class="src">${o.src}</div>`;
+    const cb=r.querySelector('input[type=checkbox]');cbs.push(cb);
     const show=()=>{const ok=cb.checked&&(!o.minZoom||map.getZoom()>=o.minZoom);ok?layer.addTo(map):map.removeLayer(layer);};
-    cb.onchange=show;if(o.minZoom)minZoomLayers.push(show);
+    cb.onchange=()=>{show();sync();};if(o.minZoom)minZoomLayers.push(show);o.cb=cb;o.show=show;
     const rg=r.querySelector('input[type=range]');if(rg)rg.oninput=()=>layer.setOpacity(rg.value/100);
+    r.querySelector('.zb').onclick=e=>{e.preventDefault();if(!cb.checked){cb.checked=true;show();sync();}fitTo(layerBounds(layer));};
     r.querySelector('.ib').onclick=e=>{e.preventDefault();e.currentTarget.classList.toggle('on');r.querySelector('.src').classList.toggle('on');};
     if(o.on)show();body.appendChild(r);});
-  if(!g.base)d.querySelector('.cnt').textContent=g.items.length+' couches';
+  // group switch: everything on / everything off (clicking it must not fold the group)
+  gcb.onclick=e=>{e.stopPropagation();};
+  gcb.onchange=()=>{const on=gcb.checked;g.items.forEach(([n,l,o])=>{o.cb.checked=on;o.show();});sync();};
+  d.querySelector('.gz').onclick=e=>{e.preventDefault();e.stopPropagation();const b=L.latLngBounds([]);
+    g.items.forEach(([n,l,o])=>{if(o.cb.checked){const lb=layerBounds(l);if(lb)b.extend(lb);}});
+    if(!b.isValid())g.items.forEach(([n,l])=>{const lb=layerBounds(l);if(lb)b.extend(lb);});fitTo(b.isValid()?b:null);};
+  d.querySelector('.cnt').textContent=g.items.length+' couches';sync();
   G.appendChild(d);});
 map.on('zoomend',()=>minZoomLayers.forEach(f=>f()));
+// basemap switcher on the map (layers icon, top right)
+const baseCtl=L.control.layers(bases,null,{position:'topright',collapsed:true}).addTo(map);
+map.on('baselayerchange',e=>{curBase=e.layer;});
+baseCtl.getContainer().title='Fond de carte';
+(()=>{const s=L.DomUtil.create('div','',baseCtl.getContainer().querySelector('.leaflet-control-layers-list'));
+  s.style.cssText='font-size:11px;color:#5f6b66;max-width:230px;margin-top:6px;border-top:1px solid #ddd;padding-top:6px';
+  s.innerHTML='Fonds en ligne : une connexion Internet est nécessaire. L\'imagerie Google n\'est chargée que sur le site et le lac Togo. Elle est diffusée en direct, sans être stockée ni redistribuée.';})();
 
 // ---------- embed / figure mode: index.html?embed&b=0&on=site,streams&t=Titre ----------
 const Q=new URLSearchParams(location.search);
 if(Q.has('embed')){
   document.getElementById('app').style.gridTemplateColumns='1fr';document.querySelector('aside').style.display='none';document.getElementById('status').style.display='none';
   document.body.classList.add('embed');
-  const KEY={site:V.site,bpts:V.bpts,hill,elev,slope,contours:V.contours,clabels:V.clabels,streams:V.streams,catch:V.catch,outlet:V.outlet,rivers:V.rivers,water:V.water,wrb:V.wrb,tex:V.tex,hg:V.hg,geol:V.geol,places:V.places,grandLome:V.grandLome,lome:V.lome,zio:V.zio,urban:V.urban,roads:V.roads,roadsLocal:V.roadsLocal,rail:V.rail,amen:V.amen};
+  const KEY={site:V.site,bpts:V.bpts,hill,elev,slope,contours:V.contours,clabels:V.clabels,streams:V.streams,bvA:V.bvA,bvB:V.bvB,bvC:V.bvC,bvE:V.bvE,outlet:V.outlet,rivers:V.rivers,water:V.water,wrb:V.wrb,tex:V.tex,hg:V.hg,geol:V.geol,places:V.places,grandLome:V.grandLome,lome:V.lome,zio:V.zio,urban:V.urban,roads:V.roads,roadsLocal:V.roadsLocal,rail:V.rail,amen:V.amen};
   const on=(Q.get('on')||'').split(',');
   GROUPS.forEach(g=>(g.items||[]).forEach(([n,l,o])=>{map.removeLayer(l);o.embedOn=false;}));
   minZoomLayers.length=0;
@@ -380,11 +455,12 @@ document.getElementById('slopeTable').innerHTML='<table>'+sc.map(([c,l,ha,p])=>`
 const F=FACTS;
 document.getElementById('hydroTable').innerHTML=[
  ['Longueur d\'axes d\'écoulement dans le site',fr(F.streams_in_site.len_km)+' km'],
- ['Talweg principal dans le site','ordre 4 · jusqu’à 29 km²'],['Cours d’eau à l’angle nord-est','ordre 5 · ≈ 186 km²'],
- ['Point bas du site (exutoire)',fr(F.catchment.outlet_elev)+' m'],
- ['Bassin versant du point bas',fr(F.catchment.area_km2)+' km²'],
- ['Part du site drainée vers ce point',fr(F.catchment.site_share_in_catch_pct)+' %'],
- ['Altitudes dans ce bassin',fr(F.catchment.elev_min)+' – '+fr(F.catchment.elev_max)+' m']].map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('');
+ ['Talweg principal dans le site','ordre 4 · jusqu’à 29 km²'],['Cours d’eau à l’angle nord-est (B4)','ordre 5 · ≈ 400 km²'],
+ ['Exutoire A (limite du site, près de B6)',fr(F.bassins.A.outlet_elev)+' m · '+fr(F.bassins.A.area_km2)+' km² · '+fr(F.bassins.A.site_share_in_catch_pct)+' % du site'],
+ ['Exutoire B (confluence, 3,9 km en aval)',fr(F.bassins.B.outlet_elev)+' m · '+fr(F.bassins.B.area_km2,0)+' km² · '+fr(F.bassins.B.site_share_in_catch_pct)+' % du site'],
+ ['Exutoire C (pointe sud-ouest, B10)',fr(F.bassins.C.outlet_elev)+' m · '+fr(F.bassins.C.area_km2,2)+' km² · '+fr(F.bassins.C.site_share_in_catch_pct)+' % du site'],
+ ['Bassin d’ensemble B + C',fr(F.bassins.ensemble.area_km2,0)+' km² · 100 % du site'],
+ ['Réunion de toutes les eaux du site','lac Togo, ≈ 19 km en aval']].map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('');
 const wrbTxt=Object.entries(F.soil_wrb_site_ha).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`${k} ${fr(v,0)} ha`).join(', ');
 document.getElementById('soilTable').innerHTML=[
  ['Sols dominants (SoilGrids)',wrbTxt],
@@ -445,7 +521,7 @@ document.getElementById('mDel').onclick=()=>{zones.removeLayer(editing);document
 map.addControl(new L.Control.Draw({position:'topright',edit:{featureGroup:zones},
   draw:{polygon:{allowIntersection:false,showArea:true,metric:['ha','m'],shapeOptions:{color:'#1f6f4a'}},rectangle:{showArea:true,metric:true,shapeOptions:{color:'#1f6f4a'}},polyline:{metric:true,shapeOptions:{color:'#1f6f4a'}},marker:true,circle:false,circlemarker:false}}));
 map.on(L.Draw.Event.DRAWSTART,()=>drawing=true);map.on(L.Draw.Event.DRAWSTOP,()=>setTimeout(()=>drawing=false,50));
-map.on(L.Draw.Event.CREATED,e=>{const l=e.layer;l.props={cat:'Habitat',name:'',note:''};zones.addLayer(l);bindZone(l);openModal(l);save();});
+map.on(L.Draw.Event.CREATED,e=>{if(measuring)return;const l=e.layer;l.props={cat:'Habitat',name:'',note:''};zones.addLayer(l);bindZone(l);openModal(l);save();});
 map.on(L.Draw.Event.EDITED+' '+L.Draw.Event.DELETED,save);
 function loadFC(fc){L.geoJSON(fc,{onEachFeature:(f,l)=>{const c=f.properties.cat;l.props={cat:CATS[c]?c:(OLD[c]||'Autre'),name:f.properties.name||'',note:f.properties.note||''};zones.addLayer(l);bindZone(l);}});save();}
 try{const s=localStorage.getItem('kpome_zones');if(s)loadFC(JSON.parse(s));else renderList();}catch(e){renderList();}
@@ -453,6 +529,76 @@ document.getElementById('exp').onclick=()=>{const fc=save();const a=document.cre
 document.getElementById('imp').onclick=()=>document.getElementById('impf').click();
 document.getElementById('impf').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>loadFC(JSON.parse(t)));};
 document.getElementById('clr').onclick=()=>{if(zones.getLayers().length&&window.confirm('Supprimer toutes les zones esquissées ?')){zones.clearLayers();save();}};
+
+// ---------- measuring (distance / area), separate from the sketches ----------
+let measuring=null,measHandler=null;
+const measLayer=L.featureGroup().addTo(map);
+const mBox=document.getElementById('measBox');
+const fmtLen=m=>m>=1000?fr(m/1000,2)+' km':fr(m,0)+' m';
+const fmtArea=m2=>m2>=1e6?fr(m2/1e6,2)+' km² ('+fr(m2/1e4,0)+' ha)':m2>=1e4?fr(m2/1e4,2)+' ha ('+fr(m2,0)+' m²)':fr(m2,0)+' m²';
+const pathLen=pts=>{let d=0;for(let i=1;i<pts.length;i++)d+=pts[i-1].distanceTo(pts[i]);return d;};
+function stopMeasure(){if(measHandler)measHandler.disable();measHandler=null;measuring=null;mBox.style.display='none';
+  document.querySelectorAll('.tool-ctl .meas').forEach(b=>b.classList.remove('on'));}
+function startMeasure(kind){const was=measuring;stopMeasure();if(was===kind)return;measuring=kind;
+  const opt={shapeOptions:{color:'#d7301f',weight:3,dashArray:'6 4',fillOpacity:.15},metric:true,showLength:true,showArea:true,allowIntersection:false,repeatMode:false};
+  measHandler=kind==='dist'?new L.Draw.Polyline(map,opt):new L.Draw.Polygon(map,opt);measHandler.enable();
+  document.querySelector('.tool-ctl .meas-'+kind).classList.add('on');
+  mBox.innerHTML=(kind==='dist'?'<b>Mesurer une distance</b> : touchez la carte point par point, puis touchez le dernier point (ou « Terminer »).':'<b>Mesurer une surface</b> : touchez la carte point par point, puis touchez le premier point pour fermer (ou « Terminer »).')+
+    '<div class="btns"><button class="btn primary" id="mFin">Terminer</button><button class="btn" id="mUndo">Annuler le dernier point</button><button class="btn" id="mStop">Fermer</button></div>';
+  mBox.style.display='block';
+  document.getElementById('mFin').onclick=()=>{if(measHandler)measHandler.completeShape?measHandler.completeShape():null;};
+  document.getElementById('mUndo').onclick=()=>{if(measHandler&&measHandler.deleteLastVertex)measHandler.deleteLastVertex();};
+  document.getElementById('mStop').onclick=stopMeasure;}
+map.on(L.Draw.Event.CREATED,e=>{if(!measuring)return;const l=e.layer;let txt;
+  if(measuring==='dist'){txt='Distance : '+fmtLen(pathLen(l.getLatLngs()));}
+  else{const p=l.getLatLngs()[0];txt='Surface : '+fmtArea(L.GeometryUtil.geodesicArea(p))+'<br>Périmètre : '+fmtLen(pathLen(p.concat([p[0]])));}
+  l.setStyle({color:'#d7301f',weight:3,dashArray:'6 4',fillOpacity:.12});measLayer.addLayer(l);
+  l.bindTooltip(txt+'<br><span style="font-weight:400;color:#777">toucher pour effacer</span>',{permanent:true,direction:'center',className:'mlab'}).openTooltip();
+  l.on('click',ev=>{L.DomEvent.stop(ev);measLayer.removeLayer(l);});
+  const k=measuring;stopMeasure();});
+// ---------- geolocation (phone GPS) ----------
+let geoOn=false,geoMarker=null,geoCircle=null,geoFirst=true;
+function geoStop(){map.stopLocate();geoOn=false;[geoMarker,geoCircle].forEach(x=>x&&map.removeLayer(x));geoMarker=geoCircle=null;document.querySelector('.tool-ctl .geo').classList.remove('on');}
+function geoStart(){if(!navigator.geolocation){alertBox('La géolocalisation n\'est pas disponible sur cet appareil.');return;}
+  geoOn=true;geoFirst=true;document.querySelector('.tool-ctl .geo').classList.add('on');
+  map.locate({watch:true,setView:false,enableHighAccuracy:true,maximumAge:5000,timeout:20000});}
+map.on('locationfound',e=>{const ll=e.latlng;
+  if(!geoMarker){geoCircle=L.circle(ll,{radius:e.accuracy,color:'#1a73e8',weight:1,fillColor:'#1a73e8',fillOpacity:.12,interactive:false}).addTo(map);
+    geoMarker=L.circleMarker(ll,{radius:8,color:'#fff',weight:3,fillColor:'#1a73e8',fillOpacity:1}).addTo(map);}
+  else{geoMarker.setLatLng(ll);geoCircle.setLatLng(ll).setRadius(e.accuracy);}
+  const z=sample(GRIDS.dem,ll);const inSite=leafletPip(ll);
+  geoMarker.bindPopup(popup('Votre position',[['Précision GPS','± '+fr(e.accuracy,0)+' m'],['Altitude (MNT)',z!=null?fr(z)+' m':'hors zone'],['Dans le site',inSite?'oui':'non'],['Lat / Lon',ll.lat.toFixed(6)+', '+ll.lng.toFixed(6)]]));
+  if(geoFirst){geoFirst=false;map.setView(ll,Math.max(map.getZoom(),16));}});
+map.on('locationerror',e=>{const msg=e.code===1?'Accès à la position refusé. Autorisez la localisation pour ce site dans les réglages du navigateur.':e.code===3?'Position introuvable pour l\'instant (délai dépassé). Vérifiez que la localisation du téléphone est activée.':'Position indisponible : '+e.message;
+  if(geoOn){geoStop();alertBox(msg+(location.protocol==='file:'?' (La géolocalisation demande une page en https, par exemple la version GitHub Pages.)':''));}});
+function alertBox(t){mBox.innerHTML=t+'<div class="btns"><button class="btn" onclick="this.closest(\'#measBox\').style.display=\'none\'">OK</button></div>';mBox.style.display='block';}
+// point in site polygon (ray casting)
+function leafletPip(ll){const ring=GEO.site.features[0].geometry;const rings=ring.type==='Polygon'?[ring.coordinates[0]]:ring.coordinates.map(p=>p[0]);
+  return rings.some(r=>{let c=false;for(let i=0,j=r.length-1;i<r.length;j=i++){const [xi,yi]=r[i],[xj,yj]=r[j];if(((yi>ll.lat)!==(yj>ll.lat))&&(ll.lng<(xj-xi)*(ll.lat-yi)/(yj-yi)+xi))c=!c;}return c;});}
+// tool buttons (left, under zoom)
+const ICON={dist:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17 17 3l4 4L7 21z"/><path d="m7 13 2 2M10 10l2 2M13 7l2 2"/></svg>',
+  area:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 6l8-3 8 5-2 11-11 2z"/><circle cx="4" cy="6" r="1.6" fill="currentColor"/><circle cx="20" cy="8" r="1.6" fill="currentColor"/><circle cx="7" cy="21" r="1.6" fill="currentColor"/></svg>',
+  clear:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>',
+  geo:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="8"/></svg>',
+  site:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 10 12 3l9 7v10H3z"/></svg>'};
+const tools=L.control({position:'topleft'});
+tools.onAdd=()=>{const d=L.DomUtil.create('div','tool-ctl leaflet-control');
+  d.innerHTML=`<button class="site" title="Revenir sur le site">${ICON.site}</button><button class="geo" title="Ma position (GPS)">${ICON.geo}</button><button class="meas meas-dist" title="Mesurer une distance">${ICON.dist}</button><button class="meas meas-area" title="Mesurer une surface">${ICON.area}</button><button class="clr" title="Effacer les mesures">${ICON.clear}</button>`;
+  L.DomEvent.disableClickPropagation(d);
+  d.querySelector('.site').onclick=()=>map.fitBounds(L.geoJSON(GEO.site).getBounds(),{padding:[30,30]});
+  d.querySelector('.geo').onclick=()=>geoOn?geoStop():geoStart();
+  d.querySelector('.meas-dist').onclick=()=>startMeasure('dist');
+  d.querySelector('.meas-area').onclick=()=>startMeasure('area');
+  d.querySelector('.clr').onclick=()=>{stopMeasure();measLayer.clearLayers();};
+  return d;};
+tools.addTo(map);
+// ---------- drawer menu on phones / tablets ----------
+document.getElementById('menuBtn').onclick=()=>document.body.classList.add('menu-open');
+document.getElementById('closeMenu').onclick=()=>document.body.classList.remove('menu-open');
+document.getElementById('scrim').onclick=()=>document.body.classList.remove('menu-open');
+document.querySelectorAll('.zone-list').forEach(z=>z.addEventListener('click',()=>{if(window.innerWidth<=900)document.body.classList.remove('menu-open');}));
+if(matchMedia('(hover: none)').matches)document.getElementById('status').textContent='Touchez la carte pour l\'altitude et la pente';
+window.addEventListener('resize',()=>map.invalidateSize());
 
 // ---------- tabs ----------
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button,.tab').forEach(x=>x.classList.remove('on'));b.classList.add('on');document.getElementById(b.dataset.t).classList.add('on');});
